@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>RPG Legends: Gate of Destiny - Ultimate Update</title>
+    <style>
+        :root {
+            --p1-color: #00d4ff; --p2-color: #ff2e63; --bg-dark: #0a0a0a; --panel-bg: #16213e;
+            --accent: #e94560; --saul-color: #ffd700; --sung-color: #8a2be2; --itachi-color: #ff0000;
+            --kitty-color: #ff69b4; --kuromi-color: #8a2be2; --spider-color: #e23636; --madara-color: #8b0000;
+            --naruto-color: #ff4500; --melody-color: #ffb6c1; --arin-color: #b22222; --zoe-color: #e6e6fa;
+        }
+        body { margin: 0; background-color: var(--bg-dark); color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; display: flex; flex-direction: column; height: 100vh; user-select: none; transition: box-shadow 0.5s; }
+        body.hallucination-border { box-shadow: inset 0 0 80px #800080, inset 0 0 150px #ff0000; animation: pulse-hallucination 2s infinite alternate; }
+        @keyframes pulse-hallucination { 0% { filter: contrast(1.2); } 100% { filter: contrast(1.5) hue-rotate(15deg); } }
+
+        .screen { display: none; height: 100%; width: 100%; flex-direction: column; align-items: center; justify-content: flex-start; position: relative; z-index: 1; overflow-y: auto; padding-top: 20px; padding-bottom: 50px; }
+        #gate-screen, #mode-screen, #battle-screen { justify-content: center; padding-top: 0; }
+        .active { display: flex; z-index: 10; }
+
+        h1 { font-size: 3.5rem; text-shadow: 0 0 20px var(--p1-color); margin-bottom: 20px; text-align: center; transition: color 0.3s; flex-shrink: 0;}
+
+        .class-section { width: 90%; max-width: 1200px; margin-bottom: 40px; background: rgba(22, 33, 62, 0.5); padding: 20px; border-radius: 15px; border-right: 5px solid var(--accent); }
+        .class-title { font-size: 2rem; color: gold; margin-top: 0; margin-bottom: 5px; text-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+        .class-desc { font-size: 1.1rem; color: #ccc; margin-bottom: 20px; }
+
+        .grid-container { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; z-index: 10;}
+        .card { background: var(--panel-bg); border: 2px solid #444; padding: 20px; border-radius: 15px; cursor: pointer; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); text-align: center; width: 200px; box-shadow: 0 10px 20px rgba(0,0,0,0.5); position: relative; z-index: 15; }
+        .card:hover { transform: translateY(-15px) scale(1.05); border-color: var(--p1-color); box-shadow: 0 0 30px var(--p1-color); }
+        .selected { border-color: gold !important; transform: scale(1.1); box-shadow: 0 0 40px gold !important; z-index: 20; }
+        .p1-picked { border-color: var(--p1-color) !important; box-shadow: 0 0 30px var(--p1-color) !important; opacity: 0.6; pointer-events: none; }
+        .p2-picked { border-color: var(--p2-color) !important; box-shadow: 0 0 30px var(--p2-color) !important; transform: scale(1.1); pointer-events: none; }
+
+        .char-icon { font-size: 3.5rem; margin-bottom: 10px; pointer-events: none; }
+        .info-btn { position: absolute; top: 10px; right: 10px; background: rgba(255, 255, 255, 0.2); border: 1px solid #fff; border-radius: 50%; width: 30px; height: 30px; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; cursor: pointer; transition: 0.3s; z-index: 25; pointer-events: auto; }
+        .info-btn:hover { background: var(--accent); transform: scale(1.2); }
+
+        .btn-start { position: relative; margin-top: 20px; margin-bottom: 40px; padding: 15px 60px; font-size: 1.8rem; font-weight: bold; background: linear-gradient(45deg, var(--accent), #ff004c); color: white; border: none; border-radius: 12px; cursor: pointer; transition: 0.3s; box-shadow: 0 0 20px rgba(233, 69, 96, 0.5); z-index: 20; flex-shrink: 0; }
+        .btn-start:hover { transform: scale(1.1); box-shadow: 0 0 40px rgba(233, 69, 96, 0.8); }
+
+        .mode-btn { margin: 10px; padding: 15px 30px; font-size: 1.5rem; cursor: pointer; background: #333; color: white; border: 2px solid gold; border-radius: 8px; transition: 0.3s; }
+        .mode-btn:hover, .mode-btn.selected { background: gold; color: black; }
+
+        .battle-header { width: 100%; height: 70px; background: rgba(0,0,0,0.9); display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 1.5rem; border-bottom: 3px solid var(--accent); text-shadow: 0 0 10px white; z-index: 10; flex-shrink: 0; }
+
+        .arena { display: flex; justify-content: space-between; width: 95%; flex: 1; padding: 40px; position: relative; z-index: 5; }
+
+        .player-status { width: 380px; background: rgba(22, 33, 62, 0.85); padding: 30px; border-radius: 20px; position: relative; backdrop-filter: blur(5px); transition: opacity 0.3s, transform 0.3s; display: flex; flex-direction: column; }
+        .p1-side { border-right: 6px solid var(--p1-color); }
+        .p2-side { border-left: 6px solid var(--p2-color); text-align: left; }
+
+        .player-name { font-size: 2.2rem; margin-top: 0; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+        .p2-side .player-name { flex-direction: row-reverse; }
+
+        .summon-box { background: rgba(0,0,0,0.7); border: 1px solid #8a2be2; border-radius: 10px; padding: 10px; margin-bottom: 15px; font-size: 1.1rem; color: #d4a5ff; display: none; text-align: center; font-weight: bold; animation: fadeIn 0.5s; cursor: help; }
+
+        .status-effects { display: flex; gap: 5px; margin-bottom: 10px; min-height: 25px; flex-wrap: wrap; }
+        .status-badge { background: #ff0000; color: white; padding: 2px 8px; border-radius: 5px; font-size: 0.8rem; font-weight: bold; cursor: help; transition: transform 0.2s;}
+        .status-badge:hover { transform: scale(1.1); box-shadow: 0 0 10px rgba(255,255,255,0.5); }
+        .shield-badge { background: #3498db; color: white; padding: 2px 8px; border-radius: 5px; font-size: 0.8rem; font-weight: bold; border: 1px solid #fff; cursor: help;}
+
+        .bar-label { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 1.1rem; font-weight: bold; align-items: center; }
+        .bar-bg { width: 100%; height: 22px; background: #222; border-radius: 12px; overflow: hidden; margin-bottom: 20px; box-shadow: inset 0 0 10px #000; }
+        .hp-bar { height: 100%; background: linear-gradient(90deg, #ff4b2b, #ff416c); width: 100%; transition: width 0.4s ease-out; }
+        .en-bar { height: 100%; background: linear-gradient(90deg, #00d2ff, #3a7bd5); width: 0%; transition: width 0.4s ease-out; }
+
+        .blood-bar-bg { width: 100%; height: 12px; background: #1a0000; border-radius: 8px; margin-bottom: 10px; overflow: hidden; box-shadow: inset 0 0 8px #000; }
+        .blood-bar { height: 100%; background: linear-gradient(90deg, #8b0000, #ff0000); width: 0%; transition: width 0.4s ease-out; }
+        .purity-dots { display: flex; gap: 5px; margin-bottom: 10px; }
+        .purity-dot { width: 12px; height: 12px; border-radius: 50%; background: #444; transition: background 0.3s; }
+        .purity-dot.active { background: #e6e6fa; box-shadow: 0 0 10px #fff; }
+
+        .controls-hint { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .action-btn { background: #2a2a35; border: 2px solid #555; color: white; padding: 10px; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 15; }
+        .action-btn:hover:not([disabled]) { background: #3a3a48; border-color: #fff; transform: translateY(-2px); box-shadow: 0 0 10px rgba(255,255,255,0.3); }
+        .action-btn:active:not([disabled]) { transform: translateY(0); }
+        .key-badge { background: #000; padding: 4px 8px; border-radius: 6px; color: #fff; font-family: monospace; font-weight: bold; box-shadow: 0 2px 0 #444; pointer-events: none; }
+
+        .parry-btn-container { margin-top: 10px; }
+        .parry-btn { width: 100%; background: #ff9800; border: 2px solid #e65100; justify-content: center; gap: 10px; }
+
+        .special-btn-container { margin-top: 10px; display: none; }
+        .special-btn { width: 100%; background: #4caf50; border: 2px solid #2e7d32; justify-content: center; gap: 10px; }
+        .geass-btn { background: #9c27b0; border-color: #6a1b9a; }
+
+        .battle-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 20px; position: relative; pointer-events: none; }
+        .log-box { width: 85%; background: rgba(0, 0, 0, 0.8); border: 2px solid #444; height: 200px; padding: 20px; border-radius: 15px; font-size: 1.2rem; text-align: center; overflow-y: auto; box-shadow: 0 0 20px rgba(0,0,0,0.8); pointer-events: auto; }
+        .log-entry { margin-bottom: 8px; border-bottom: 1px solid #333; padding-bottom: 5px; animation: slideIn 0.3s; }
+
+        .parry-alert { position: absolute; top: 30%; font-size: 3.5rem; font-weight: bold; color: gold; text-shadow: 0 0 20px orange, 0 0 40px red; visibility: hidden; animation: pulse 0.5s infinite; margin-bottom: 10px; z-index: 100; }
+
+        .modal-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 300; display: none; flex-direction: column; justify-content: center; align-items: center; }
+        .contract-paper { background: #fdf5e6; color: #000; width: 400px; padding: 40px; border-radius: 5px; box-shadow: 0 0 30px rgba(255, 215, 0, 0.5); text-align: center; position: relative; font-family: 'Times New Roman', Times, serif; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .strange-paper { background: #111; color: #fff; box-shadow: 0 0 40px #00ff00; border: 2px solid #00ff00; }
+        .info-paper { background: #16213e; color: #fff; box-shadow: 0 0 40px var(--p1-color); border: 2px solid var(--p1-color); width: 500px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: right; }
+        .prediction-paper { background: #1a3a1a; color: #fff; box-shadow: 0 0 40px #4caf50; border: 2px solid #4caf50; }
+        .geass-paper { background: #1a1a3a; color: #fff; box-shadow: 0 0 40px #9c27b0; border: 2px solid #9c27b0; }
+        .contract-paper h2 { border-bottom: 2px solid #000; padding-bottom: 10px; margin-top: 0; }
+        .strange-paper h2 { border-bottom: 2px solid #00ff00; color: #00ff00; }
+        .info-paper h2 { border-bottom: 2px solid var(--p1-color); color: var(--p1-color); display: flex; align-items: center; gap: 10px;}
+        .prediction-paper h2 { border-bottom: 2px solid #4caf50; color: #4caf50; }
+        .geass-paper h2 { border-bottom: 2px solid #9c27b0; color: #9c27b0; }
+        .contract-paper p { font-size: 1.2rem; font-weight: bold; margin: 30px 0; }
+        .info-paper p { font-size: 1.1rem; line-height: 1.6; font-weight: normal; margin: 15px 0;}
+        .btn-agree { background: #28a745; color: white; border: none; padding: 15px 40px; font-size: 1.5rem; font-weight: bold; cursor: pointer; border-radius: 8px; width: 100%; transition: 0.2s; margin-top: 10px; }
+        .btn-agree:hover { background: #218838; transform: scale(1.05); }
+        .btn-info-close { background: #e94560; }
+        .btn-info-close:hover { background: #ff004c; }
+        .btn-tear { position: absolute; bottom: 10px; right: 15px; font-size: 0.9rem; color: #888; cursor: pointer; background: none; border: none; opacity: 0.5; transition: 0.2s; font-weight: bold; }
+        .btn-tear:hover { opacity: 1; color: red; text-decoration: underline; transform: scale(1.1); }
+
+        #cinematic-text { position: absolute; top: 40%; width: 100%; text-align: center; font-size: 4rem; font-weight: bold; color: white; text-shadow: 0 0 20px #000, 0 0 40px var(--accent); z-index: 150; display: none; pointer-events: none; }
+        .izanami-filter { filter: grayscale(100%) contrast(150%); transition: filter 0.5s ease; }
+        .kawaii-filter { filter: hue-rotate(300deg) saturate(200%) brightness(1.2); transition: filter 0.5s ease; }
+        .rewind-filter { filter: sepia(80%) hue-rotate(90deg) brightness(1.2); transition: filter 0.2s ease; }
+        .fx-sepia-tone { filter: sepia(90%) contrast(120%) brightness(80%); transition: filter 0.5s ease; }
+
+        .fx-naruto-chakra { background: radial-gradient(circle, rgba(255, 69, 0, 0.4) 0%, rgba(139, 0, 0, 0.8) 100%); transition: all 0.5s ease; }
+        .fx-bijuu-bomb-container { z-index: 195; display: none; justify-content: center; align-items: center; position: absolute; width: 100%; height: 100%; }
+        .bijuu-bomb-orb { width: 50px; height: 50px; background: radial-gradient(circle, #4b0082, #000); border-radius: 50%; box-shadow: 0 0 50px #ff4500, 0 0 100px #ff0000; opacity: 0; }
+        .anim-bijuu-expand { animation: bijuuExpand 1.5s ease-in forwards; }
+        @keyframes bijuuExpand { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(10); box-shadow: 0 0 150px #ff4500; } 100% { transform: scale(50); opacity: 0; } }
+        .white-out { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; opacity: 0; z-index: 200; pointer-events: none; display: none; }
+        .anim-white-flash { animation: whiteFlash 0.5s ease-out; display: block; }
+        @keyframes whiteFlash { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+
+        .fx-sweet-dream { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 182, 193, 0.3); filter: hue-rotate(320deg) saturate(150%) blur(1px); z-index: 195; display: none; overflow: hidden; pointer-events: none; }
+        .falling-emoji { position: absolute; font-size: 4rem; animation: fallDown linear forwards; }
+        @keyframes fallDown { 0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(110vh) rotate(360deg); opacity: 0; } }
+
+        .fx-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 90; display: none; }
+        .laser-beam { background: linear-gradient(90deg, transparent, #00d4ff, #ffffff, #00d4ff, transparent); width: 100%; height: 100%; opacity: 0; }
+        .slash-mark { position: absolute; top: 50%; left: -10%; width: 120%; height: 10px; background: white; box-shadow: 0 0 30px #8a2be2, 0 0 50px #ff004c; transform: rotate(-15deg); opacity: 0; }
+        .crow-fx { position: absolute; font-size: 15rem; top: 20%; left: 40%; opacity: 0; animation: crowFly 2s ease-out; }
+        .objection-text { font-size: 6rem; color: red; text-shadow: 2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 0 0 20px yellow; font-weight: 900; transform: scale(0); animation: objectionPop 1s cubic-bezier(0.175, 0.885, 0.32, 1.275); text-align: center; }
+        .fx-bluescreen { background: #0000aa; color: white; font-family: monospace; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: left; z-index: 200; pointer-events: auto; }
+        .fx-bluescreen h1 { font-size: 5rem; margin: 0; text-shadow: none; color: white; }
+        .fx-bluescreen p { font-size: 2rem; margin-top: 10px; }
+        .fx-eraser { background: rgba(255, 255, 255, 0.95); box-shadow: 0 0 50px white; width: 0%; height: 100%; position: absolute; left: 0; z-index: 190; display: none; }
+        .anim-erase-sweep { animation: eraseSweep 1.5s ease-in-out forwards; display: block !important; }
+        .fx-catnap { background: rgba(20, 0, 0, 0.95); z-index: 200; display: none; justify-content: center; align-items: center; flex-direction: column; }
+        .jumpscare-img { font-size: 18rem; animation: jumpFace 0.4s ease-in forwards; opacity: 0; filter: drop-shadow(0 0 50px red); }
+        .sleep-tight { color: #8b0000; font-size: 7rem; text-shadow: 0 0 30px black, 0 0 50px red; margin-top: -50px; opacity: 0; animation: popIn 0.5s 0.3s forwards; font-weight: 900; }
+        .fx-strange-eye { position: absolute; top: 30%; left: 40%; font-size: 15rem; filter: drop-shadow(0 0 100px #00ff00); animation: spinEye 2s linear infinite, popIn 0.5s; display: none; z-index: 150;}
+        .fx-meteor-container { background: rgba(255, 0, 0, 0.5); z-index: 190; display: none; justify-content: center; align-items: center; }
+        .meteor-img { font-size: 25rem; animation: meteorFall 1s ease-in forwards; opacity: 0; filter: drop-shadow(0 0 100px red); }
+        .fx-pure-love-container { z-index: 190; display: none; justify-content: center; align-items: center; background: rgba(0,0,0,0.5); }
+        .yuta-beam-fx { width: 100%; height: 100%; background: radial-gradient(circle, #000 5%, #fff 30%, transparent 70%); opacity: 0; transform: scale(0); }
+        .anim-pure-love-beam { animation: pureLoveExpand 2s ease-in forwards; }
+
+        .fx-golden-aura { background: radial-gradient(circle, rgba(255,215,0,0.8) 0%, rgba(255,140,0,0.6) 50%, transparent 80%); position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 190; display: none; opacity: 0; }
+        .anim-golden-explosion { animation: goldenExplode 1.5s ease-out forwards; }
+        @keyframes goldenExplode { 0% { transform: scale(0.5); opacity: 0; } 50% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(3); opacity: 0; } }
+
+        .fx-psychic-wave { background: radial-gradient(circle, #4caf50 0%, #1a3a1a 60%, transparent 100%); position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 190; display: none; opacity: 0; }
+        .anim-psychic-pulse { animation: psychicPulse 1.2s ease-out forwards; }
+        @keyframes psychicPulse { 0% { transform: scale(0.2); opacity: 0; } 50% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(2); opacity: 0; } }
+
+        .fx-geass-eye { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 20rem; color: #9c27b0; text-shadow: 0 0 80px #6a1b9a; z-index: 195; display: none; opacity: 0; }
+        .anim-geass-manifest { animation: geassManifest 2s ease-out forwards; }
+        @keyframes geassManifest { 0% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 30% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; } 80% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
+
+        .fx-garo-wolf { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 190; display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(0,0,0,0.7); }
+        .wolf-slash-container { display: flex; gap: 40px; flex-wrap: wrap; justify-content: center; }
+        .wolf-claw { font-size: 12rem; color: #9acd32; text-shadow: 0 0 40px #556b2f, 0 0 80px #000; transform: translateY(-150%) rotate(-30deg); opacity: 0; }
+        .anim-wolf-slash { animation: wolfClawSlash 1.5s ease-out forwards; }
+        @keyframes wolfClawSlash { 0% { transform: translateY(-80%) rotate(-30deg); opacity: 0; } 30% { transform: translateY(10%) rotate(0deg); opacity: 1; } 80% { transform: translateY(10%) rotate(0deg); opacity: 1; } 100% { transform: translateY(150%) rotate(30deg); opacity: 0; } }
+
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes slideIn { 0% { transform: translateX(20px); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+        @keyframes crowFly { 0% { transform: scale(0.1) translateY(100px); opacity: 0; } 50% { opacity: 1; } 100% { transform: scale(3) translateY(-200px); opacity: 0; } }
+        @keyframes objectionPop { 0% { transform: scale(0); opacity: 0; } 20% { transform: scale(1.5); opacity: 1; } 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
+        @keyframes eraseSweep { 0% { width: 0%; left: 0; } 50% { width: 100%; left: 0; } 100% { width: 0%; left: 100%; } }
+        @keyframes jumpFace { 0% { transform: scale(0.1) translateY(300px); opacity: 0; } 100% { transform: scale(1.5) translateY(0); opacity: 1; } }
+        @keyframes spinEye { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes meteorFall { 0% { transform: scale(0.1) translateY(-500px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+        @keyframes pureLoveExpand { 0% { opacity: 0; transform: scale(0); } 30% { opacity: 1; transform: scale(1); } 80% { opacity: 1; transform: scale(3); } 100% { opacity: 0; transform: scale(5); } }
+
+        .shake { animation: shakeAnim 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shakeAnim { 10%, 90% { transform: translate3d(-5px, 0, 0); } 20%, 80% { transform: translate3d(10px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-15px, 0, 0); } 40%, 60% { transform: translate3d(15px, 0, 0); } }
+
+        .anim-normal-atk { animation: bumpAnim 0.3s ease-in-out; }
+        @keyframes bumpAnim { 0% { transform: scale(1); } 50% { transform: scale(1.1) translateX(20px); box-shadow: 0 0 30px white; } 100% { transform: scale(1) translateX(0); } }
+        .p2-side.anim-normal-atk { animation: bumpAnimReverse 0.3s ease-in-out; }
+        @keyframes bumpAnimReverse { 0% { transform: scale(1); } 50% { transform: scale(1.1) translateX(-20px); box-shadow: 0 0 30px white; } 100% { transform: scale(1) translateX(0); } }
+
+        .anim-laser { animation: orbitalStrike 1.5s ease-in; display: block; }
+        @keyframes orbitalStrike { 0% { opacity: 0; transform: scaleY(0); } 20% { opacity: 1; transform: scaleY(1); background: #fff; } 80% { opacity: 1; transform: scaleY(1); background: #00d4ff; } 100% { opacity: 0; transform: scaleY(1); } }
+        .anim-slash { animation: systemSlash 1s ease-out; display: block; }
+        @keyframes systemSlash { 0% { opacity: 0; left: -100%; } 20% { opacity: 1; left: -10%; height: 2px; } 80% { opacity: 1; height: 30px; box-shadow: 0 0 100px #8a2be2; } 100% { opacity: 0; height: 0; } }
+
+        /* ======= محكمة هيغوروما ======= */
+        .fx-courtroom {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 185; display: none;
+            overflow: hidden;
+        }
+        .courtroom-floor {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 40%;
+            background: linear-gradient(0deg, #1a1a2e 0%, #16213e 40%, #0f3460 70%, transparent 100%);
+            opacity: 0;
+            border-top: 4px solid #c9a84c;
+            box-shadow: 0 -10px 40px rgba(201, 168, 76, 0.4);
+        }
+        .courtroom-pillar {
+            position: absolute; bottom: 0; width: 100px; height: 90%;
+            background: linear-gradient(180deg, #d4c5a9 0%, #b8a88a 20%, #e8dcc8 40%, #c4b393 60%, #a89878 80%, #8b7b5e 100%);
+            border-radius: 8px 8px 0 0;
+            opacity: 0;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,0,0,0.3);
+        }
+        .courtroom-pillar::before {
+            content: ''; position: absolute; top: -15px; left: -15px; width: 130px; height: 30px;
+            background: linear-gradient(180deg, #e8dcc8, #c4b393);
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+        }
+        .courtroom-pillar.left { left: 5%; }
+        .courtroom-pillar.right { right: 5%; }
+        .courtroom-seal {
+            position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%);
+            width: 200px; height: 200px; opacity: 0;
+        }
+        .courtroom-seal-inner {
+            width: 100%; height: 100%;
+            border: 6px solid #c9a84c;
+            border-radius: 50%;
+            background: rgba(26, 26, 46, 0.9);
+            box-shadow: 0 0 40px rgba(201, 168, 76, 0.6), inset 0 0 30px rgba(201, 168, 76, 0.2);
+            display: flex; justify-content: center; align-items: center;
+            font-size: 5rem;
+        }
+        .judge-figure {
+            position: absolute; top: 5%; left: 50%; transform: translateX(-50%) translateY(-100px);
+            opacity: 0; z-index: 186;
+            text-align: center;
+            width: 200px;
+            pointer-events: none;
+        }
+        .judge-body {
+            position: relative;
+            width: 200px;
+            height: 320px;
+            margin: 0 auto;
+            display: block;
+        }
+        .judge-wig {
+            position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
+            width: 130px; height: 70px;
+            background: #f0ead6;
+            border-radius: 50% 50% 0 0;
+            box-shadow: 0 -10px 0 #e0d5b0, 0 -20px 0 #d4c49a, 0 -30px 0 #c8b58a;
+        }
+        .wig-curl {
+            position: absolute; bottom: -5px; width: 20px; height: 20px;
+            background: #f0ead6; border-radius: 50%;
+        }
+        .curl1 { left: -15px; bottom: -5px; }
+        .curl2 { left: 5px; bottom: -10px; }
+        .curl3 { right: 5px; bottom: -10px; }
+        .curl4 { right: -15px; bottom: -5px; }
+        .curl5 { left: -25px; bottom: 5px; }
+        .curl6 { right: -25px; bottom: 5px; }
+        .judge-head {
+            position: absolute; top: 40px; left: 50%; transform: translateX(-50%);
+            width: 100px; height: 90px;
+            background: #6b4c3b;
+            border-radius: 10px 10px 5px 5px;
+            box-shadow: inset 0 0 15px #3e2a1f, 0 5px 0 #4a3427;
+        }
+        .judge-eyes {
+            position: absolute; top: 25px; left: 0; width: 100%;
+            display: flex; justify-content: space-evenly;
+        }
+        .eye {
+            width: 12px; height: 18px;
+            background: #1a1a1a;
+            border-radius: 50%;
+            box-shadow: 0 0 5px #fff, 0 0 0 2px #2b1a10;
+        }
+        .judge-mouth {
+            position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%);
+            width: 40px; height: 4px;
+            background: #2b1a10;
+            border-radius: 2px;
+        }
+        .judge-robe {
+            position: absolute; top: 120px; left: 50%; transform: translateX(-50%);
+            width: 160px; height: 180px;
+            background: linear-gradient(180deg, #1a1a1a 0%, #0d0d0d 40%, #000 100%);
+            border-radius: 20px 20px 0 0;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8), inset 0 10px 20px rgba(255,255,255,0.05);
+        }
+        .robe-collar {
+            position: absolute; top: 5px; left: 50%; transform: translateX(-50%);
+            width: 60px; height: 30px;
+            background: #f5f5f5;
+            border-radius: 0 0 10px 10px;
+            border: 2px solid #888;
+        }
+        .robe-tie {
+            position: absolute; top: 35px; left: 50%; transform: translateX(-50%);
+            width: 6px; height: 40px;
+            background: #333;
+        }
+        .judge-gavel {
+            position: absolute; right: -30px; top: 140px;
+            width: 40px; height: 100px;
+        }
+        .gavel-handle {
+            position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 10px; height: 60px;
+            background: #8b5a2b;
+            border-radius: 4px;
+            box-shadow: inset 0 0 5px #4a2e1b;
+        }
+        .gavel-head {
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 30px; height: 20px;
+            background: #6b3a1f;
+            border-radius: 4px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.6);
+        }
+        .judge-title {
+            font-size: 2.5rem; font-weight: 900; color: #c9a84c;
+            text-shadow: 0 0 20px #000, 0 0 40px rgba(201,168,76,0.8);
+            margin-top: 10px;
+        }
+        .courtroom-light {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(ellipse at 50% 40%, rgba(201, 168, 76, 0.3) 0%, transparent 70%);
+            opacity: 0;
+        }
+        .courtroom-papers {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;
+        }
+        .flying-paper {
+            position: absolute; font-size: 2rem; opacity: 0;
+            animation: paperFloat 3s ease-out forwards;
+        }
+        @keyframes paperFloat {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+        }
+        .anim-courtroom-build .courtroom-floor { animation: floorRise 0.8s ease-out forwards; }
+        @keyframes floorRise {
+            0% { clip-path: polygon(50% 100%, 50% 100%, 50% 100%, 50% 100%); opacity: 0; }
+            100% { clip-path: polygon(0 100%, 0 0, 100% 0, 100% 100%); opacity: 1; }
+        }
+        .anim-courtroom-build .courtroom-pillar.left { animation: pillarSlideLeft 0.7s 0.3s ease-out forwards; }
+        .anim-courtroom-build .courtroom-pillar.right { animation: pillarSlideRight 0.7s 0.3s ease-out forwards; }
+        @keyframes pillarSlideLeft {
+            0% { transform: translateX(-200px); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes pillarSlideRight {
+            0% { transform: translateX(200px); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+        .anim-courtroom-build .courtroom-seal { animation: sealAppear 0.6s 0.6s ease-out forwards; }
+        @keyframes sealAppear {
+            0% { transform: translateX(-50%) scale(0); opacity: 0; }
+            70% { transform: translateX(-50%) scale(1.2); opacity: 1; }
+            100% { transform: translateX(-50%) scale(1); opacity: 1; }
+        }
+        .anim-courtroom-build .judge-figure { animation: judgeDescend 1s 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes judgeDescend {
+            0% { transform: translateX(-50%) translateY(-200px); opacity: 0; }
+            50% { transform: translateX(-50%) translateY(10px); opacity: 1; }
+            70% { transform: translateX(-50%) translateY(-10px); opacity: 1; }
+            100% { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+        .anim-courtroom-build .courtroom-light { animation: lightGlow 1s 0.4s ease-out forwards; }
+        @keyframes lightGlow {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        .anim-courtroom-destroy .courtroom-floor,
+        .anim-courtroom-destroy .courtroom-pillar,
+        .anim-courtroom-destroy .courtroom-seal,
+        .anim-courtroom-destroy .judge-figure,
+        .anim-courtroom-destroy .courtroom-light { animation: courtroomFade 0.6s ease-in forwards; }
+        @keyframes courtroomFade {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- الشاشات: البوابة، الوضع، الاختيار، المعركة -->
+<div id="gate-screen" class="screen active">
+    <h1>اختر بوابة المعركة</h1>
+    <div class="grid-container">
+        <div class="card selected" onclick="window.selectGate('NATURE', this)"><div class="char-icon">🌳</div><h2>بوابة الطبيعة</h2><p>قتال عادل وتقليدي</p></div>
+        <div class="card" onclick="window.selectGate('HELL', this)"><div class="char-icon">🔥</div><h2>بوابة الجحيم</h2><p>-40 HP كل دور للطرفين</p></div>
+        <div class="card" onclick="window.selectGate('VOID', this)"><div class="char-icon">🌀</div><h2>بوابة الفراغ</h2><p>طاقة مضاعفة + ضرر 1.3x</p></div>
+        <div class="card" onclick="window.selectGate('HEAL', this)"><div class="char-icon">🌿</div><h2>بوابة الشفاء</h2><p>استرجاع 100 HP عند الانتظار</p></div>
+    </div>
+    <button class="btn-start" onclick="window.goToModeSelection()">التالي</button>
+</div>
+
+<div id="mode-screen" class="screen">
+    <h1>اختر نمط اللعب</h1>
+    <div>
+        <button class="mode-btn selected" onclick="window.selectMode('PVP', this)">👥 لاعب ضد لاعب</button>
+        <button class="mode-btn" onclick="window.selectMode('BOT_EASY', this)">🤖 بوت - سهل</button>
+        <button class="mode-btn" onclick="window.selectMode('BOT_NORMAL', this)">🤖 بوت - متوسط</button>
+        <button class="mode-btn" onclick="window.selectMode('BOT_HARD', this)">🤖 بوت - صعب</button>
+        <button class="mode-btn" onclick="window.selectMode('BOT_EXTREME', this)">🤖 بوت - مجنون</button>
+    </div>
+    <button class="btn-start" onclick="window.goToCharSelection()">تأكيد واختيار الشخصيات</button>
+</div>
+
+<div id="char-screen" class="screen">
+    <h1 id="selection-title">اللاعب 1: اختر شخصيتك</h1>
+    <div class="class-section">
+        <h2 class="class-title">🧠 فئة "سادة الاحتراف" (The Specialists)</h2>
+        <p class="class-desc">للاعبين الأذكياء اللي يحبون التحدي. تعتمد على التوقيت وقراءة الخصم، صعبة للمبتدئين لكنها لا تقهر في يد المحترف.</p>
+        <div class="grid-container">
+            <div class="card" onclick="window.selectChar('دكتور سترينج', '🧿', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('دكتور سترينج')">ℹ️</div><div class="char-icon">🧿</div><h2>دكتور سترينج</h2><p>عين أجاموتو / درع الماندالا / تلاعب بالزمن</p></div>
+            <div class="card" onclick="window.selectChar('إيتاتشي أوتشيها', '🦅', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('إيتاتشي أوتشيها')">ℹ️</div><div class="char-icon">🦅</div><h2>إيتاتشي أوتشيها</h2><p>أماتيراسو / وهم تسوكيومي / إيزانامي</p></div>
+            <div class="card" onclick="window.selectChar('ناكل باين', '🏦', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('ناكل باين')">ℹ️</div><div class="char-icon">🏦</div><h2>ناكل باين</h2><p>نظام القرض / الإفلاس القسري / فائدة</p></div>
+            <div class="card" onclick="window.selectChar('كاتا كوري', '🍩', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('كاتا كوري')">ℹ️</div><div class="char-icon">🍩</div><h2>كاتا كوري</h2><p>حدس مفترس / تنبؤ / غريزة مطلقة</p></div>
+        </div>
+    </div>
+    <div class="class-section">
+        <h2 class="class-title">💥 فئة "الدمار الشامل" (The Bruisers)</h2>
+        <p class="class-desc">للاعبين اللي يحبون الهجوم المباشر والضغط المستمر.</p>
+        <div class="grid-container">
+            <div class="card" onclick="window.selectChar('مادارا أوتشيها', '🌑', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('مادارا أوتشيها')">ℹ️</div><div class="char-icon">🌑</div><h2>مادارا أوتشيها</h2><p>بصيرة شارينغان / ليمبو / حطام النيزك</p></div>
+            <div class="card" onclick="window.selectChar('سونق جينوو', '🗡️', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('سونق جينوو')">ℹ️</div><div class="char-icon">🗡️</div><h2>سونق جينوو</h2><p>استدعاء ظلال / ضرر مستمر / النظام</p></div>
+            <div class="card" onclick="window.selectChar('غارو', '🐺', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('غارو')">ℹ️</div><div class="char-icon">🐺</div><h2>غارو</h2><p>غريزة القتال / تدفق الماء / التقنية المحرمة</p></div>
+        </div>
+    </div>
+    <div class="class-section">
+        <h2 class="class-title">🛡️ فئة "الدفاع المعكوس" (The Punishers)</h2>
+        <p class="class-desc">فئة الاستفزاز والصبر. تمتص الضرر والضربات وتحولها لسلاح.</p>
+        <div class="grid-container">
+            <div class="card" onclick="window.selectChar('ماي ميلودي', '🎀', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('ماي ميلودي')">ℹ️</div><div class="char-icon">🎀</div><h2>ماي ميلودي</h2><p>لطف خادع / نقل التأثيرات / سمفونية الأحلام</p></div>
+            <div class="card" onclick="window.selectChar('يوتا أوكوتسو', '💍', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('يوتا أوكوتسو')">ℹ️</div><div class="char-icon">💍</div><h2>يوتا أوكوتسو</h2><p>ارتباط كامل / حب صافي / ريكا</p></div>
+            <div class="card" onclick="window.selectChar('هيرومي هيغوروما', '⚖️', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('هيرومي هيغوروما')">ℹ️</div><div class="char-icon">⚖️</div><h2>هيرومي هيغوروما</h2><p>محامي الإعدام / نطاق القضاء / محاكمة مميتة</p></div>
+        </div>
+    </div>
+    <div class="class-section">
+        <h2 class="class-title">📈 فئة "التصاعد التكتيكي" (The Scalers)</h2>
+        <p class="class-desc">"القنابل الموقوتة". تبدأ ضعيفة وهدفك المماطلة لتتحول إلى وحش كاسر.</p>
+        <div class="grid-container">
+            <div class="card" onclick="window.selectChar('ناروتو أوزوماكي', '🦊', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('ناروتو أوزوماكي')">ℹ️</div><div class="char-icon">🦊</div><h2>ناروتو أوزوماكي</h2><p>عداد الذيول / طور باريون / قوة الكيوبي</p></div>
+            <div class="card" onclick="window.selectChar('كات ناب', '🌙', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('كات ناب')">ℹ️</div><div class="char-icon">🌙</div><h2>كات ناب</h2><p>غاز التخدير / هلوسة / سحب طاقة</p></div>
+            <div class="card" onclick="window.selectChar('غوكو', '🐉', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('غوكو')">ℹ️</div><div class="char-icon">🐉</div><h2>غوكو</h2><p>سوبر سيان / كامي كامي ها / الإرث الأسطوري</p></div>
+            <div class="card" onclick="window.selectChar('أرين', '🩸', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('أرين')">ℹ️</div><div class="char-icon">🩸</div><h2>أرين</h2><p>غضب الدم / قرون الشيطان / نسخ القدرة</p></div>
+            <div class="card" onclick="window.selectChar('أوريون', '🔮', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('أوريون')">ℹ️</div><div class="char-icon">🔮</div><h2>أوريون</h2><p>بطاقات عشوائية / هالة الجنون / انفجار كبير</p></div>
+        </div>
+    </div>
+    <div class="class-section">
+        <h2 class="class-title">🃏 فئة "المخادعين والمزعجين" (The Disruptors)</h2>
+        <p class="class-desc">فئة تكسر قواعد اللعبة! تعطيل الأزرار، سرقة الطاقة ورمي تأثيرات عشوائية.</p>
+        <div class="grid-container">
+            <div class="card" onclick="window.selectChar('سول جودمان', '⚖️', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('سول جودمان')">ℹ️</div><div class="char-icon">⚖️</div><h2>سول جودمان</h2><p>خداع / عقود قاتلة / ليزر فتاك</p></div>
+            <div class="card" onclick="window.selectChar('سبايدر مان', '🕷️', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('سبايدر مان')">ℹ️</div><div class="char-icon">🕷️</div><h2>سبايدر مان</h2><p>علامات الحبر / إطارات الكوميك / ممحاة الوجود</p></div>
+            <div class="card" onclick="window.selectChar('هيلو كيتي', '🎁', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('هيلو كيتي')">ℹ️</div><div class="char-icon">🎁</div><h2>هيلو كيتي</h2><p>مخادعة / علامات الشريط / درع الصداقة</p></div>
+            <div class="card" onclick="window.selectChar('كرومي (TV Version)', '😈', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('كرومي (TV Version)')">ℹ️</div><div class="char-icon">😈</div><h2>كرومي (TV)</h2><p>قنوات عشوائية / استنزاف / شاشة الموت</p></div>
+            <div class="card" onclick="window.selectChar('لولوش في بريتانيا', '👑', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('لولوش في بريتانيا')">ℹ️</div><div class="char-icon">👑</div><h2>لولوش</h2><p>الجياس / أوامر مطلقة / تلاعب نفسي</p></div>
+            <div class="card" onclick="window.selectChar('ميرلين', '🌑', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('ميرلين')">ℹ️</div><div class="char-icon">🌑</div><h2>ميرلين</h2><p>امتصاص السحر / شراهة الطاقة / كرة النهاية</p></div>
+            <div class="card" onclick="window.selectChar('زوي', '🕊️', this)"><div class="info-btn" onclick="event.stopPropagation(); window.showCharInfo('زوي')">ℹ️</div><div class="char-icon">🕊️</div><h2>زوي</h2><p>أجنحة النقاء / السموم / سماء مسمومة</p></div>
+        </div>
+    </div>
+    <button class="btn-start" id="start-battle-btn" style="display:none;" onclick="window.startBattle()">ابدأ القتال!</button>
+</div>
+
+<div id="char-info-modal" class="modal-overlay"><div class="contract-paper info-paper"><h2 id="info-modal-title">اسم الشخصية</h2><p id="info-modal-desc">شرح الشخصية</p><button class="btn-agree btn-info-close" onclick="document.getElementById('char-info-modal').style.display='none'">فهمت، شكراً!</button></div></div>
+<div id="prediction-modal" class="modal-overlay"><div class="contract-paper prediction-paper"><h2>اختر توقعك لحركة الخصم القادمة</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;" id="prediction-btns"></div><button class="btn-agree btn-info-close" onclick="document.getElementById('prediction-modal').style.display='none'">إلغاء</button></div></div>
+<div id="geass-modal" class="modal-overlay"><div class="contract-paper geass-paper"><h2>اختر الأمر الذي ستفرضه على الخصم</h2><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;" id="geass-btns"></div><button class="btn-agree btn-info-close" onclick="document.getElementById('geass-modal').style.display='none'">إلغاء</button></div></div>
+<div id="copy-ability-modal" class="modal-overlay"><div class="contract-paper info-paper"><h2>اختر قدرة لنسخها من الخصم</h2><div id="copy-ability-btns" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"></div><button class="btn-agree btn-info-close" onclick="document.getElementById('copy-ability-modal').style.display='none'">إلغاء</button></div></div>
+
+<div id="battle-screen" class="screen">
+    <div class="battle-header" id="gate-info">بوابة المعركة</div>
+    <div class="fx-layer" id="fx-laser"><div class="laser-beam"></div></div>
+    <div class="fx-layer" id="fx-slash"><div class="slash-mark"></div></div>
+    <div class="fx-layer" id="fx-crow"><div class="crow-fx">🦅</div></div>
+    <div class="fx-layer" id="fx-objection" style="justify-content:center; align-items:center;"><div>OBJECTION!</div></div>
+    <div class="fx-layer fx-meteor-container" id="fx-meteor"><div class="meteor-img">☄️</div></div>
+    <div class="fx-layer fx-pure-love-container" id="fx-yuta"><div class="yuta-beam-fx" id="yuta-beam"></div></div>
+    <div class="fx-layer fx-bijuu-bomb-container" id="fx-bijuu-bomb"><div class="bijuu-bomb-orb"></div></div>
+    <div id="white-flash" class="white-out"></div>
+    <div class="fx-layer" id="fx-sweet-dream"></div>
+    <div class="fx-layer fx-bluescreen" id="fx-bluescreen" style="display:none;"><h1>:(</h1><p>Your system ran into a fatal error and needs to restart.</p><p style="font-size:1rem;margin-top:20px;">Stop Code: KUROMI_OVERLOAD</p></div>
+    <div class="fx-layer fx-eraser" id="fx-eraser"></div>
+    <div class="fx-layer fx-catnap" id="fx-catnap"><div class="jumpscare-img">🐈‍⬛</div><div class="sleep-tight">SLEEP TIGHT</div></div>
+    <div class="fx-strange-eye" id="fx-strange-eye">🧿</div>
+    <div class="fx-layer fx-golden-aura" id="fx-goku-aura"></div>
+    <div class="fx-layer fx-psychic-wave" id="fx-psychic-wave"></div>
+    <div class="fx-geass-eye" id="fx-geass-eye">👁️</div>
+    <!-- محكمة هيغوروما -->
+    <div class="fx-layer fx-courtroom" id="fx-courtroom">
+        <div class="courtroom-floor"></div>
+        <div class="courtroom-pillar left"></div>
+        <div class="courtroom-pillar right"></div>
+        <div class="courtroom-seal"><div class="courtroom-seal-inner">⚖️</div></div>
+        <div class="judge-figure">
+            <div class="judge-body">
+                <div class="judge-wig">
+                    <div class="wig-curl curl1"></div><div class="wig-curl curl2"></div><div class="wig-curl curl3"></div>
+                    <div class="wig-curl curl4"></div><div class="wig-curl curl5"></div><div class="wig-curl curl6"></div>
+                </div>
+                <div class="judge-head">
+                    <div class="judge-eyes"><div class="eye left"></div><div class="eye right"></div></div>
+                    <div class="judge-mouth"></div>
+                </div>
+                <div class="judge-robe">
+                    <div class="robe-collar"></div><div class="robe-tie"></div>
+                </div>
+                <div class="judge-gavel">
+                    <div class="gavel-handle"></div><div class="gavel-head"></div>
+                </div>
+            </div>
+            <div class="judge-title">JUDGMENT</div>
+        </div>
+        <div class="courtroom-light"></div>
+        <div class="courtroom-papers" id="courtroom-papers"></div>
+    </div>
+    <div class="fx-layer fx-garo-wolf" id="fx-garo-wolf"><div class="wolf-slash-container"><div class="wolf-claw">🐺</div><div class="wolf-claw">🐺</div><div class="wolf-claw">🐺</div></div></div>
+    <div id="cinematic-text"></div>
+    <div class="arena">
+        <div class="player-status p1-side" id="p1-ui">
+            <div class="player-name"><span id="p1-icon"></span> <span id="p1-name-display">اللاعب 1</span></div>
+            <div class="summon-box" id="p1-summon-ui">الظل النشط: لا يوجد</div>
+            <div class="status-effects" id="p1-status"></div>
+            <div class="bar-label"><span>الصحة (HP) <span id="p1-shield-ui" class="shield-badge" style="display:none;">🛡️ 0</span></span><span id="p1-hp-val">2500</span></div>
+            <div class="bar-bg"><div class="hp-bar" id="p1-hp-fill"></div></div>
+            <div class="bar-label"><span>الطاقة (Energy)</span><span id="p1-en-val">0</span></div>
+            <div class="bar-bg"><div class="en-bar" id="p1-en-fill"></div></div>
+            <div id="p1-special-ui"></div>
+            <div class="controls-hint" id="p1-actions">
+                <button class="action-btn" onclick="window.triggerAction(1,'NORMAL')">هجوم <span class="key-badge">A</span></button>
+                <button class="action-btn" onclick="window.triggerAction(1,'SKILL')">مهارة <span class="key-badge">S</span></button>
+                <button class="action-btn" onclick="window.triggerAction(1,'ULT')">ألتمت <span class="key-badge">D</span></button>
+                <button class="action-btn" id="p1-btn-heal" onclick="window.triggerAction(1,'HEAL')">علاج (3) <span class="key-badge">W</span></button>
+            </div>
+            <div class="parry-btn-container"><button class="action-btn parry-btn" onclick="window.triggerParry(1)">🛡️ تصدي (Parry) <span class="key-badge">Z</span></button></div>
+            <div class="special-btn-container" id="p1-special-btn"><button class="action-btn special-btn" id="p1-predict-btn" onclick="window.openPrediction(1)">🔮 تنبؤ <span class="key-badge">Q</span></button><button class="action-btn special-btn geass-btn" id="p1-geass-btn" onclick="window.openGeass(1)">👑 جياس (2) <span class="key-badge">E</span></button></div>
+        </div>
+        <div class="battle-center"><div class="parry-alert" id="parry-ui">PARRY!</div><div class="log-box" id="battle-log"><div class="log-entry">استعدوا للقتال... الكلمة الأخيرة للأقوى!</div></div></div>
+        <div class="player-status p2-side" id="p2-ui">
+            <div class="player-name"><span id="p2-name-display">اللاعب 2</span> <span id="p2-icon"></span></div>
+            <div class="summon-box" id="p2-summon-ui">الظل النشط: لا يوجد</div>
+            <div class="status-effects" id="p2-status" style="justify-content: flex-end;"></div>
+            <div class="bar-label"><span id="p2-hp-val">2500</span><span><span id="p2-shield-ui" class="shield-badge" style="display:none;">🛡️ 0</span> الصحة (HP)</span></div>
+            <div class="bar-bg"><div class="hp-bar" id="p2-hp-fill"></div></div>
+            <div class="bar-label"><span id="p2-en-val">0</span><span>الطاقة (Energy)</span></div>
+            <div class="bar-bg"><div class="en-bar" id="p2-en-fill"></div></div>
+            <div id="p2-special-ui"></div>
+            <div class="controls-hint" id="p2-actions">
+                <button class="action-btn" onclick="window.triggerAction(2,'NORMAL')"><span class="key-badge">1</span> هجوم</button>
+                <button class="action-btn" onclick="window.triggerAction(2,'SKILL')"><span class="key-badge">2</span> مهارة</button>
+                <button class="action-btn" onclick="window.triggerAction(2,'ULT')"><span class="key-badge">3</span> ألتمت</button>
+                <button class="action-btn" id="p2-btn-heal" onclick="window.triggerAction(2,'HEAL')"><span class="key-badge">4</span> علاج (3)</button>
+            </div>
+            <div class="parry-btn-container"><button class="action-btn parry-btn" onclick="window.triggerParry(2)"><span class="key-badge">5</span> 🛡️ تصدي (Parry)</button></div>
+            <div class="special-btn-container" id="p2-special-btn"><button class="action-btn special-btn" id="p2-predict-btn" onclick="window.openPrediction(2)"><span class="key-badge">6</span> 🔮 تنبؤ</button><button class="action-btn special-btn geass-btn" id="p2-geass-btn" onclick="window.openGeass(2)"><span class="key-badge">7</span> 👑 جياس (2)</button></div>
+        </div>
+    </div>
+</div>
+
+<div id="contract-modal" class="modal-overlay"><div class="contract-paper"><h2>إقرار وموافقة قانونية</h2><p>يقر الطرف الثاني بقبول الشروط والأحكام الخاصة بموكلي...</p><button class="btn-agree" onclick="window.resolveContract('AGREE')">موافق على الشروط</button><button class="btn-tear" onclick="window.resolveContract('TEAR')">اقطع البطاقة</button></div></div>
+<div id="strange-modal" class="modal-overlay"><div class="contract-paper strange-paper"><h2>رؤية العوالم</h2><p>اختر المصير:</p><button class="btn-agree" style="background:#8a2be2" onclick="window.resolveStrange('MIRROR')">البعد المرآتي</button><button class="btn-agree" style="background:#e23636; margin-top:15px;" onclick="window.resolveStrange('BOLTS')">صواعق بالتاك</button></div></div>
+
+<script>
+// ==================== اللعبة كاملة مع أرين وزوي وتعديل غارو وهيرومي وأوريون ====================
+function createPlayer(id) {
+    return {
+        id, name:'', icon:'', hp:2500, maxHp:2500, en:0, char:'',
+        stun:0, ultBan:0, summon:null, shield:0, dot:0, tsukuyomi:0, ribbon:0,
+        noParry:0, objection:0, signalCut:0, healBan:0, kuromiChannel:null, inkMark:0,
+        spiderPanel:null, fade:0, gas:0, mana:0, bleed:0, hallucination:0, timeSave:null,
+        healCharges:3, lastTurnDmgTaken:0, lastTurnDmgDealt:0,
+        limboBuff:0, defenseShatter:0, insuranceFraud:0, spiderHeal:0, dormammuRevive:0, catnapSleep:0,
+        yutaUltMode:0, yutaDmgBuff:false, tails:0, narutoDmgBuff:false, roseMarks:0, melodyDmgReduction:0,
+        debt:0, bankrupt:0, debtDoubleInterest:false,
+        ssjMode:0, ssjTurns:0, hasUsedSSJ1:false,
+        comboCount:0, lastComboUpdateTurn:0,
+        predictCounter:0, predictChoice:null, predictSuccessThisTurn:false, v2Turns:0,
+        forcedAction:null, forcedActionTurns:0, forcedActionPenalty:null, geassCharges:2,
+        // خصائص أرين
+        bloodRage:0, hornLevel:0, frenzy:false, copiedAbility:null, horn8Turns:0, horn8Active:false,
+        // خصائص زوي
+        purity:1, toxinStacks:0, hasUsedDivineSpark:false, toxicSkyActive:false, toxicSkyTurns:0, freeSwapAvailable:false, toxinExploded:false,
+        // خصائص هيرومي هيغوروما
+        evidence:0, trialActive:false, trialTurn:0, trialMeter:0, objectionPoints:2,
+        executionerMode:false, justiceMode:0, permaUltBan:false,
+        // خصائص أوريون
+        madness:0
+    };
+}
+
+let gameState = {
+    gate:'NATURE', p1:createPlayer(1), p2:createPlayer(2),
+    turn:1, selectingFor:1, isInputLocked:false, parryWindow:false, parrySuccess:false,
+    currentAttacker:null, currentDefender:null, mode:'PVP', botDifficulty:'',
+    turnCounter:0,
+    trialActive:false, trialTurnCount:0, trialInitiator:null,
+    stats: {
+        p1Dam:0, p1Taken:0, p2Dam:0, p2Taken:0,
+        p1ParrySuccess:0, p1ParryTotal:0, p2ParrySuccess:0, p2ParryTotal:0,
+        p1Actions:{NORMAL:0,SKILL:0,ULT:0,HEAL:0}, p2Actions:{NORMAL:0,SKILL:0,ULT:0,HEAL:0},
+        turnsSurvived:0, winner:''
+    }
+};
+
+const charDescriptions = {
+    'دكتور سترينج':'<b>سادة الاحتراف:</b> تلاعب بالزمن والمكان. مانا، عكس ضرر، حفظ الزمن والإحياء.',
+    'إيتاتشي أوتشيها':'<b>سادة الاحتراف:</b> أماتيراسو، تسوكيومي (تعكس الأزرار)، إيزانامي (تصفر طاقة الخصم).',
+    'ناكل باين':'<b>سادة الاحتراف:</b> نظام A.P.R – يقرض الخصم ولا يسبب ضرراً مباشراً. الفائدة تتراكم حتى الإفلاس أو الألتمت المدمر.',
+    'كاتا كوري':'<b>سادة الاحتراف:</b> يتنبأ بحركات الخصم. توقعات ناجحة تشعل الغريزة المطلقة (V2) لمدة 6 أدوار.',
+    'مادارا أوتشيها':'<b>الدمار الشامل:</b> ليمبو (هجوم مزدوج)، نيزك يدمر الدروع ويسرق طاقة.',
+    'سونق جينوو':'<b>الدمار الشامل:</b> يستدعي ظلالاً تضغط على الخصم (ضرر/درع/علاج).',
+    'غارو':'<b>الدمار الشامل:</b> غريزة القتال تتراكم مع تلقي الضرر، يتحول إلى وحش مستيقظ ويحطم الخصوم.',
+    'ماي ميلودي':'<b>الدفاع المعكوس:</b> دروع، حماية اللحن (تقليل ضرر)، نقل التأثيرات السلبية للخصم بالألتمت.',
+    'يوتا أوكوتسو':'<b>الدفاع المعكوس:</b> صحة عالية، ريكا، علاج يطهر جميع التأثيرات السلبية، ارتباط كامل.',
+    'هيرومي هيغوروما':'<b>الدفاع المعكوس:</b> يجمع شواهد الإدانة، ثم يفتح محاكمة معقدة. الإعدام يجعله منفذاً بخمسة أضعاف الضرر.',
+    'ناروتو أوزوماكي':'<b>التصاعد التكتيكي:</b> ذيول الكيوبي تتراكم، باريون يدمر كل شيء بـ 900 ضرر حقيقي.',
+    'كات ناب':'<b>التصاعد التكتيكي:</b> غاز أحمر يتراكم (يحتاج 4)، نزيف، هلوسة، وسبات عميق للعلاج.',
+    'غوكو':'<b>التصاعد التكتيكي:</b> يتحول إلى سوبر سيان وسوبر سيان 2، قدرات هائلة لفترة محدودة.',
+    'أوريون':'<b>التصاعد التكتيكي:</b> جنون عشوائي. يسحب بطاقات طالع (نجمة/دمعة/صاعقة) تكافئه أو تعاقبه. الهالة تزيد التأثيرات وتُشعل الانفجار الكبير.',
+    'سول جودمان':'<b>المخادعين والمزعجين:</b> عقود قسرية، اعتراض قانوني، ليزر، واحتيال تأمين.',
+    'سبايدر مان':'<b>المخادعين والمزعجين:</b> حبر وكوميك وإطارات عشوائية وممحاة الوجود.',
+    'هيلو كيتي':'<b>المخادعين والمزعجين:</b> شرائط خادعة، إذا اكتملت 3 يمنع التصدي لـ 3 أدوار.',
+    'كرومي (TV Version)':'<b>المخادعين والمزعجين:</b> قنوات تلفزيونية عشوائية (4 أدوار)، شاشة الموت تمنع العلاج.',
+    'لولوش في بريتانيا':'<b>المخادعين والمزعجين:</b> أوامر الجياس تجبر الخصم على حركات محددة، وعقوبات قاسية للمخالفين.',
+    'ميرلين':'<b>المخادعين والمزعجين:</b> تمتص طاقة الخصم وتحولها لدرع سحري، وتطلق كرة نهاية مدمرة.',
+    'أرين':'<b>التصاعد التكتيكي:</b> غضب الدم الشيطاني. كلما تضرر زاد غضبه، وباستخدام الألتمت ينمو قرونه ليصل إلى قوة مرعبة.',
+    'زوي':'<b>المخادعين والمزعجين:</b> أجنحة نقاء تنمو بالوقت. تسمم الخصم، تبدل مواقعه، وتنشر سموماً قاتلة. عند اكتمال الأجنحة تتحول إلى ربة.'
+};
+
+window.showCharInfo = (charName) => {
+    document.getElementById('info-modal-title').innerHTML = charName;
+    document.getElementById('info-modal-desc').innerHTML = charDescriptions[charName];
+    document.getElementById('char-info-modal').style.display = 'flex';
+};
+
+window.selectGate = (type, el) => { gameState.gate = type; document.querySelectorAll('#gate-screen .card').forEach(c => c.classList.remove('selected')); el.classList.add('selected'); }
+window.goToModeSelection = () => { document.getElementById('gate-screen').classList.remove('active'); document.getElementById('mode-screen').classList.add('active'); }
+window.selectMode = (mode, el) => { gameState.mode = mode; document.querySelectorAll('#mode-screen .mode-btn').forEach(b => b.classList.remove('selected')); el.classList.add('selected'); }
+window.goToCharSelection = () => { document.getElementById('mode-screen').classList.remove('active'); document.getElementById('char-screen').classList.add('active'); }
+
+window.selectChar = function(name, icon, el) {
+    if (gameState.selectingFor === 1) {
+        gameState.p1.char = name; gameState.p1.name = name; gameState.p1.icon = icon;
+        el.classList.add('p1-picked'); el.innerHTML += `<div style="color:var(--p1-color);font-weight:bold;margin-top:10px;">تم اختيار اللاعب 1</div>`;
+        gameState.selectingFor = 2;
+        document.getElementById('selection-title').innerText = "اللاعب 2: اختر شخصيتك";
+        if (gameState.mode.startsWith('BOT')) {
+            const allChars = Object.keys(charDescriptions);
+            const botChar = allChars[Math.floor(Math.random() * allChars.length)];
+            setTimeout(() => {
+                document.querySelectorAll('#char-screen .card').forEach(card => {
+                    if (card.querySelector('h2').innerText === botChar && !card.classList.contains('p1-picked')) {
+                        window.selectChar(botChar, card.querySelector('.char-icon').innerText, card);
+                    }
+                });
+            }, 500);
+        }
+    } else if (gameState.selectingFor === 2) {
+        gameState.p2.char = name; gameState.p2.name = name; gameState.p2.icon = icon;
+        document.querySelectorAll('#char-screen .card').forEach(c => { if(!c.classList.contains('p1-picked')) c.classList.remove('selected','p2-picked'); });
+        el.classList.add('p2-picked');
+        document.getElementById('start-battle-btn').style.display = 'block';
+    }
+};
+
+window.startBattle = () => {
+    document.getElementById('fx-courtroom').style.display = 'none';
+    document.getElementById('courtroom-papers').innerHTML = '';
+    [gameState.p1, gameState.p2].forEach(p => {
+        if(p.char === 'كات ناب') { p.maxHp = 2200; p.hp = 2200; }
+        else if(p.char === 'دكتور سترينج') { p.maxHp = 2300; p.hp = 2300; }
+        else if(p.char === 'يوتا أوكوتسو') { p.maxHp = 2600; p.hp = 2600; }
+        else if(p.char === 'ماي ميلودي') { p.maxHp = 2400; p.hp = 2400; }
+        else if(p.char === 'ناكل باين') { p.maxHp = 2600; p.hp = 2600; }
+        else if(p.char === 'غوكو') { p.maxHp = 2400; p.hp = 2400; p.ssjMode = 0; p.ssjTurns = 0; p.hasUsedSSJ1 = false; }
+        else if(p.char === 'غارو') { p.maxHp = 2500; p.hp = 2500; p.comboCount = 0; p.lastComboUpdateTurn = 0; }
+        else if(p.char === 'كاتا كوري') { p.maxHp = 2400; p.hp = 2400; p.predictCounter = 0; p.predictChoice = null; p.v2Turns = 0; }
+        else if(p.char === 'لولوش في بريتانيا') { p.maxHp = 2300; p.hp = 2300; p.forcedAction = null; p.forcedActionTurns = 0; p.geassCharges = 2; }
+        else if(p.char === 'ميرلين') { p.maxHp = 2100; p.hp = 2100; }
+        else if(p.char === 'أرين') { p.maxHp = 2800; p.hp = 2800; p.bloodRage = 0; p.hornLevel = 0; p.frenzy = false; p.copiedAbility = null; p.horn8Turns = 0; p.horn8Active = false; }
+        else if(p.char === 'زوي') { p.maxHp = 2200; p.hp = 2200; p.purity = 1; p.toxinStacks = 0; p.hasUsedDivineSpark = false; p.toxicSkyActive = false; p.toxicSkyTurns = 0; p.freeSwapAvailable = false; p.toxinExploded = false; }
+        else if(p.char === 'هيرومي هيغوروما') { p.maxHp = 2600; p.hp = 2600; p.evidence = 0; p.trialActive = false; p.trialTurn = 0; p.trialMeter = 0; p.objectionPoints = 2; p.executionerMode = false; p.justiceMode = 0; p.permaUltBan = false; }
+        else if(p.char === 'أوريون') { p.maxHp = 2200; p.hp = 2200; p.madness = 0; }
+        else { p.maxHp = 2500; p.hp = 2500; }
+    });
+    document.getElementById('char-screen').classList.remove('active');
+    document.getElementById('battle-screen').classList.add('active');
+    document.getElementById('p1-name-display').innerText = gameState.p1.name;
+    document.getElementById('p1-icon').innerText = gameState.p1.icon;
+    document.getElementById('p2-name-display').innerText = gameState.p2.name;
+    document.getElementById('p2-icon').innerText = gameState.p2.icon;
+    let gateMsg = "بوابة الطبيعة: القوة هي الحكم الوحيد!";
+    if(gameState.gate === 'HELL') gateMsg = "🔥 بوابة الجحيم: -40 HP لكل دور 🔥";
+    if(gameState.gate === 'VOID') gateMsg = "🌀 بوابة الفراغ: طاقة وضرر هائل!";
+    if(gameState.gate === 'HEAL') gateMsg = "🌿 بوابة الشفاء: الراحة تستعيد الصحة!";
+    document.getElementById('gate-info').innerText = gateMsg;
+    updateUI();
+    log(`بدأت المعركة الأسطورية! دور <span style="color:var(--p1-color)">${gameState.p1.name}</span>`);
+    checkTurnModifiers();
+};
+
+function addShield(player, amount) {
+    if (player.defenseShatter > 0) { amount *= 0.5; player.defenseShatter = 0; log(`💔 <b>حطام الدفاع!</b> تأثير الدرع لـ ${player.name} انخفض للنصف!`); }
+    player.shield += amount;
+}
+
+function updateUI() {
+    [gameState.p1, gameState.p2].forEach(p => {
+        const pNum = p.id;
+        document.getElementById(`p${pNum}-hp-fill`).style.width = Math.max(0, (p.hp / p.maxHp * 100)) + "%";
+        document.getElementById(`p${pNum}-hp-val`).innerText = Math.round(Math.max(0, p.hp));
+        document.getElementById(`p${pNum}-en-fill`).style.width = Math.min(100, p.en) + "%";
+        document.getElementById(`p${pNum}-en-val`).innerText = Math.round(p.en);
+        const shieldUI = document.getElementById(`p${pNum}-shield-ui`);
+        if(p.shield > 0) { shieldUI.style.display = 'inline-block'; shieldUI.innerText = `🛡️ ${Math.round(p.shield)}`; } else { shieldUI.style.display = 'none'; }
+        const summonUI = document.getElementById(`p${pNum}-summon-ui`);
+        if(p.summon) { summonUI.style.display = 'block'; summonUI.innerText = `الظل النشط: ${p.summon.name} (${p.summon.desc})`; } else { summonUI.style.display = 'none'; }
+        const statusUI = document.getElementById(`p${pNum}-status`);
+        statusUI.innerHTML = '';
+        if(p.debt > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#444;color:gold" title="قرض ناكل باين: يزيد 10% كل دور">💰 قرض (${Math.round(p.debt)})</span>`;
+        if(p.bankrupt > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#000;color:red;font-weight:bold" title="مفلس! لا يمكنه استخدام المهارة أو الألتمت">🏦 مفلس (${p.bankrupt})</span>`;
+        if(p.stun > 0) statusUI.innerHTML += `<span class="status-badge" title="تجميد">محروم (${p.stun})</span>`;
+        if(p.ultBan > 0) statusUI.innerHTML += `<span class="status-badge" style="background:orange" title="منع الألتمت">🚫 بدون ألت (${p.ultBan})</span>`;
+        if(p.dot > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#8b0000" title="نيران الأماتيراسو">🔥 حرق (${p.dot})</span>`;
+        if(p.tsukuyomi > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#4b0082" title="وهم تسوكيومي: أزرارك معكوسة">👁️ وهم (${p.tsukuyomi})</span>`;
+        if(p.noParry > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#ff69b4" title="لا يمكنك التصدي">🚷 بدون تصدي (${p.noParry})</span>`;
+        if(p.ribbon > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#ffb6c1;color:black" title="شريط هيلو كيتي">🎀 شريط (${p.ribbon}/3)</span>`;
+        if(p.objection > 0) statusUI.innerHTML += `<span class="status-badge" style="background:gold;color:black" title="اعتراض سول جودمان">⚖️ اعتراض (${p.objection*10}%)</span>`;
+        if(p.signalCut > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#ffcc00;color:black" title="ضررك القادم للنصف">⚡ إشارة مقطوعة</span>`;
+        if(p.healBan > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#000;color:#0ff;border:1px solid #0ff" title="لا يمكنك العلاج">🚫 ممنوع علاج (${p.healBan})</span>`;
+        if(p.kuromiChannel) statusUI.innerHTML += `<span class="status-badge" style="background:#8a2be2" title="قناة كرومي">📺 ${p.kuromiChannel.icon} (${p.kuromiChannel.duration})</span>`;
+        if(p.inkMark > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#111;border:1px solid #fff" title="حبر سبايدرمان">🖋️ حبر (${p.inkMark}/3)</span>`;
+        if(p.spiderPanel) statusUI.innerHTML += `<span class="status-badge" style="background:#e23636" title="إطار كوميك">🖼️ ${p.spiderPanel.icon} (${p.spiderPanel.duration})</span>`;
+        if(p.fade > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#ccc;color:#333" title="ضررك منخفض 30%">🧼 بهتان (${p.fade})</span>`;
+        if(p.gas > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#8b0000" title="غاز كات ناب">💨 غاز (${p.gas}/4)</span>`;
+        if(p.bleed > 0) statusUI.innerHTML += `<span class="status-badge" style="background:red" title="نزيف">🩸 نزيف (${p.bleed})</span>`;
+        if(p.hallucination > 0) statusUI.innerHTML += `<span class="status-badge" style="background:purple" title="هلوسة: 50% فشل المهارات والألتمت">😵 هلوسة (${p.hallucination})</span>`;
+        if(p.timeSave) statusUI.innerHTML += `<span class="status-badge" style="background:green" title="حفظ الزمن">⏳ حفظ (${p.timeSave.duration})</span>`;
+        if(p.char === 'دكتور سترينج') statusUI.innerHTML += `<span class="status-badge" style="background:gold;color:black" title="المانا السحرية">✨ مانا (${Math.round(p.mana)}/100)</span>`;
+        if(p.limboBuff > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#444;color:white" title="هجوم ليمبو المزدوج جاهز">👤 ليمبو</span>`;
+        if(p.defenseShatter > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#8b0000" title="دروعك القادمة للنصف">💥 حطام دفاع</span>`;
+        if(p.spiderHeal > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#e23636" title="علاج مستمر">🕸️ ترميم (${p.spiderHeal})</span>`;
+        if(p.insuranceFraud > 0) statusUI.innerHTML += `<span class="status-badge" style="background:gold;color:black" title="تعويض مالي قادم">📄 احتيال (${p.insuranceFraud})</span>`;
+        if(p.catnapSleep > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#222;color:white" title="نائم وسيستيقظ بقوة">💤 سبات</span>`;
+        if(p.yutaUltMode > 0) statusUI.innerHTML += `<span class="status-badge" style="background:white;color:black" title="ارتباط كامل مع ريكا">💍 ارتباط (${p.yutaUltMode})</span>`;
+        if(p.yutaDmgBuff) statusUI.innerHTML += `<span class="status-badge" style="background:#ff4500" title="هجوم قادم +30%">⚔️ معزز</span>`;
+        if(p.tails > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#ff4500" title="ذيول الكيوبي">🦊 ذيول (${p.tails}/9)</span>`;
+        if(p.roseMarks > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#ff69b4" title="علامة وردة ميلودي">🌹 وردة (${p.roseMarks}/3)</span>`;
+        if(p.melodyDmgReduction > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#ffc0cb;color:black" title="تقليل ضرر 15%">🎵 حماية (${p.melodyDmgReduction})</span>`;
+        if(p.ssjMode > 0) statusUI.innerHTML += `<span class="status-badge" style="background:gold;color:black" title="طور سوبر سيان">⭐ سوبر سيان ${p.ssjMode} (${p.ssjTurns})</span>`;
+        if(p.comboCount > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#556b2f" title="كومبو غارو">🐺 كومبو (${p.comboCount}/5)</span>`;
+        if(p.predictCounter > 0 && p.char === 'كاتا كوري') statusUI.innerHTML += `<span class="status-badge" style="background:#4caf50;color:white" title="عداد التنبؤ">🎯 تنبؤ (${p.predictCounter}/2)</span>`;
+        if(p.v2Turns > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#ff5722;color:white" title="الغريزة المطلقة">🔥 V2 (${p.v2Turns})</span>`;
+        if(p.forcedAction && p.forcedActionTurns > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#9c27b0" title="أمر مفروض">👁️‍🗨️ مجبر على ${p.forcedAction} (${p.forcedActionTurns})</span>`;
+        if(p.char === 'أرين'){
+            statusUI.innerHTML += `<span class="status-badge" style="background:#b22222" title="مستوى القرن">🩸 قرن ${p.hornLevel}/8</span>`;
+            if(p.frenzy) statusUI.innerHTML += `<span class="status-badge" style="background:red" title="هائج">🔥 هياج</span>`;
+            if(p.copiedAbility) statusUI.innerHTML += `<span class="status-badge" style="background:#800080" title="قدرة منسوخة">📋 نسخ</span>`;
+            if(p.horn8Active) statusUI.innerHTML += `<span class="status-badge" style="background:#000" title="التحول النهائي">💀 نهائي (${p.horn8Turns})</span>`;
+        }
+        if(p.char === 'زوي' && p.toxinStacks > 0){
+            statusUI.innerHTML += `<span class="status-badge" style="background:#9acd32;color:#000" title="تراكم السم">☣️ سم (${p.toxinStacks})</span>`;
+        }
+        if(p.char === 'زوي' && p.toxicSkyActive){
+            statusUI.innerHTML += `<span class="status-badge" style="background:#228b22" title="سماء مسمومة">☣️ سماء (${p.toxicSkyTurns})</span>`;
+        }
+        if(p.char === 'هيرومي هيغوروما'){
+            if(p.evidence > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#8b0000;color:white" title="شواهد الإدانة">🧾 شواهد (${p.evidence}/5)</span>`;
+            if(p.trialActive) statusUI.innerHTML += `<span class="status-badge" style="background:#daa520;color:black" title="المحاكمة نشطة">🏛️ محاكمة (${p.trialTurn}/6)</span>`;
+            if(p.executionerMode) statusUI.innerHTML += `<span class="status-badge" style="background:#000;color:#ff0;font-weight:bold" title="المنفذ: هجوم عادي 5x">💀 منفذ</span>`;
+            if(p.justiceMode > 0) statusUI.innerHTML += `<span class="status-badge" style="background:#ffd700;color:black" title="عدالة: +50% ضرر">⚖️ عدالة (${p.justiceMode})</span>`;
+            if(p.permaUltBan) statusUI.innerHTML += `<span class="status-badge" style="background:#000;color:#f00;font-weight:bold" title="محظور الألتمت دائماً">🚫 محظور</span>`;
+        }
+        if(p.char === 'أوريون'){
+            statusUI.innerHTML += `<span class="status-badge" style="background:purple;color:white" title="هالة الجنون">🔮 هالة (${p.madness}/5)</span>`;
+        }
+
+        const healBtn = document.getElementById(`p${pNum}-btn-heal`);
+        if(healBtn) healBtn.innerHTML = `علاج (${p.healCharges}) ${pNum===1?'<span class="key-badge">W</span>':'<span class="key-badge">4</span>'}`;
+        document.getElementById(`p${pNum}-ui`).style.opacity = (gameState.turn === pNum && !gameState.parryWindow) ? "1" : "0.5";
+        const buttons = document.querySelectorAll(`#p${pNum}-ui .action-btn:not(.parry-btn):not(.special-btn)`);
+        buttons.forEach(btn => {
+            const disabled = gameState.turn !== pNum || gameState.isInputLocked || gameState.parryWindow || (btn.id.includes('heal') && p.healCharges <= 0);
+            btn.disabled = disabled;
+            btn.style.opacity = disabled ? "0.4" : "1";
+            btn.style.cursor = disabled ? "not-allowed" : "pointer";
+        });
+        const parryBtn = document.querySelector(`#p${pNum}-ui .parry-btn`);
+        if (gameState.parryWindow && gameState.turn !== pNum) {
+            parryBtn.disabled = false; parryBtn.style.opacity = "1"; parryBtn.style.cursor = "pointer"; parryBtn.style.boxShadow = "0 0 20px orange";
+        } else {
+            parryBtn.disabled = true; parryBtn.style.opacity = "0.4"; parryBtn.style.cursor = "not-allowed"; parryBtn.style.boxShadow = "none";
+        }
+
+        const specialContainer = document.getElementById(`p${pNum}-special-btn`);
+        const predictBtn = document.getElementById(`p${pNum}-predict-btn`);
+        const geassBtn = document.getElementById(`p${pNum}-geass-btn`);
+        if ((p.char === 'كاتا كوري' || p.char === 'لولوش في بريتانيا') && gameState.turn === pNum && !gameState.isInputLocked) {
+            specialContainer.style.display = 'block';
+            predictBtn.style.display = p.char === 'كاتا كوري' ? 'inline-flex' : 'none';
+            geassBtn.style.display = p.char === 'لولوش في بريتانيا' && p.geassCharges > 0 ? 'inline-flex' : 'none';
+            if (geassBtn) geassBtn.innerHTML = `👑 جياس (${p.geassCharges}) ${pNum===1?'<span class="key-badge">E</span>':'<span class="key-badge">7</span>'}`;
+        } else {
+            specialContainer.style.display = 'none';
+        }
+
+        const specialUI = document.getElementById(`p${pNum}-special-ui`);
+        if (p.char === 'أرين') {
+            specialUI.innerHTML = `
+                <div class="bar-label"><span>غضب الدم</span><span>${Math.round(p.bloodRage)}/100</span></div>
+                <div class="blood-bar-bg"><div class="blood-bar" id="p${pNum}-blood-fill" style="width:${p.bloodRage}%"></div></div>
+                <div class="bar-label"><span>مستوى القرن</span><span>${p.hornLevel}/8</span></div>
+            `;
+        } else if (p.char === 'زوي') {
+            let dotsHTML = '<div class="purity-dots">';
+            for (let i=1; i<=6; i++) dotsHTML += `<div class="purity-dot ${i <= p.purity ? 'active' : ''}"></div>`;
+            dotsHTML += '</div>';
+            specialUI.innerHTML = `<div class="bar-label"><span>النقاء</span></div>${dotsHTML}`;
+        } else if (p.char === 'هيرومي هيغوروما') {
+            specialUI.innerHTML = `<div class="bar-label"><span>الشواهد</span><span>${p.evidence}/5</span></div><div class="bar-label"><span>نقاط الاعتراض</span><span>⚡ ${p.objectionPoints}</span></div>`;
+        } else {
+            specialUI.innerHTML = '';
+        }
+    });
+}
+
+function log(msg) { const box = document.getElementById('battle-log'); const entry = document.createElement('div'); entry.className = 'log-entry'; entry.innerHTML = msg; box.prepend(entry); }
+
+async function playCinematic(text, type) {
+    const cText = document.getElementById('cinematic-text');
+    if(text) { cText.innerText = text; cText.style.display = 'block'; await new Promise(r => setTimeout(r, 1500)); cText.style.display = 'none'; }
+    if(type === 'NARUTO_ULT') {
+        document.body.classList.add('fx-naruto-chakra','shake'); document.getElementById('fx-bijuu-bomb').style.display='flex'; document.querySelector('.bijuu-bomb-orb').classList.add('anim-bijuu-expand');
+        await new Promise(r => setTimeout(r,1500)); document.getElementById('white-flash').classList.add('anim-white-flash'); await new Promise(r => setTimeout(r,500));
+        document.body.classList.remove('fx-naruto-chakra','shake'); document.getElementById('fx-bijuu-bomb').style.display='none'; document.querySelector('.bijuu-bomb-orb').classList.remove('anim-bijuu-expand'); document.getElementById('white-flash').classList.remove('anim-white-flash');
+    } else if(type === 'MELODY_ULT') {
+        const dream = document.getElementById('fx-sweet-dream'); dream.style.display='block';
+        for(let i=0;i<25;i++){ let el=document.createElement('div'); el.className='falling-emoji'; el.innerText=['🌸','🎀','🍬','🍓'][Math.floor(Math.random()*4)]; el.style.left=Math.random()*100+'%'; el.style.animationDuration=(Math.random()*2+2)+'s'; dream.appendChild(el); }
+        await new Promise(r=>setTimeout(r,3000)); dream.innerHTML=''; dream.style.display='none';
+    } else if(type === 'LASER') { document.getElementById('fx-laser').style.display='block'; document.querySelector('.laser-beam').classList.add('anim-laser'); document.body.classList.add('shake'); await new Promise(r=>setTimeout(r,1500)); document.getElementById('fx-laser').style.display='none'; document.querySelector('.laser-beam').classList.remove('anim-laser'); document.body.classList.remove('shake'); }
+    else if(type === 'SLASH') { document.getElementById('fx-slash').style.display='block'; document.querySelector('.slash-mark').classList.add('anim-slash'); await new Promise(r=>setTimeout(r,500)); document.body.classList.add('shake'); await new Promise(r=>setTimeout(r,500)); document.getElementById('fx-slash').style.display='none'; document.querySelector('.slash-mark').classList.remove('anim-slash'); document.body.classList.remove('shake'); }
+    else if(type === 'IZANAMI') { document.body.classList.add('izanami-filter'); document.getElementById('fx-crow').style.display='block'; await new Promise(r=>setTimeout(r,2000)); document.getElementById('fx-crow').style.display='none'; document.body.classList.remove('izanami-filter'); }
+    else if(type === 'OBJECTION') { document.getElementById('fx-objection').style.display='flex'; document.getElementById('fx-objection').querySelector('div').classList.add('objection-text'); document.body.classList.add('shake'); await new Promise(r=>setTimeout(r,1200)); document.getElementById('fx-objection').style.display='none'; document.getElementById('fx-objection').querySelector('div').classList.remove('objection-text'); document.body.classList.remove('shake'); }
+    else if(type === 'KAWAII') { document.body.classList.add('kawaii-filter'); await new Promise(r=>setTimeout(r,2000)); document.body.classList.remove('kawaii-filter'); }
+    else if(type === 'BLUESCREEN') { document.getElementById('fx-bluescreen').style.display='flex'; await new Promise(r=>setTimeout(r,2000)); document.getElementById('fx-bluescreen').style.display='none'; }
+    else if(type === 'ERASER') { document.getElementById('fx-eraser').classList.add('anim-erase-sweep'); await new Promise(r=>setTimeout(r,1500)); document.getElementById('fx-eraser').classList.remove('anim-erase-sweep'); }
+    else if(type === 'CATNAP') { document.getElementById('fx-catnap').style.display='flex'; document.body.classList.add('shake'); await new Promise(r=>setTimeout(r,2000)); document.getElementById('fx-catnap').style.display='none'; document.body.classList.remove('shake'); }
+    else if(type === 'STRANGE_ULT') { document.getElementById('fx-strange-eye').style.display='block'; await new Promise(r=>setTimeout(r,1500)); document.getElementById('fx-strange-eye').style.display='none'; }
+    else if(type === 'REWIND') { document.body.classList.add('rewind-filter','shake'); await new Promise(r=>setTimeout(r,1000)); document.body.classList.remove('rewind-filter','shake'); }
+    else if(type === 'METEOR') { document.getElementById('fx-meteor').style.display='flex'; document.body.classList.add('shake'); await new Promise(r=>setTimeout(r,1500)); document.getElementById('fx-meteor').style.display='none'; document.body.classList.remove('shake'); }
+    else if(type === 'YUTA_ULT') { document.body.classList.add('fx-sepia-tone','shake'); await new Promise(r=>setTimeout(r,1500)); document.getElementById('fx-yuta').style.display='flex'; document.getElementById('yuta-beam').classList.add('anim-pure-love-beam'); await new Promise(r=>setTimeout(r,2000)); document.getElementById('fx-yuta').style.display='none'; document.getElementById('yuta-beam').classList.remove('anim-pure-love-beam'); document.body.classList.remove('fx-sepia-tone','shake'); }
+    else if(type === 'GOKU_ULT') { document.getElementById('fx-goku-aura').style.display='block'; document.getElementById('fx-goku-aura').classList.add('anim-golden-explosion'); document.body.classList.add('shake'); await new Promise(r=>setTimeout(r,1800)); document.getElementById('fx-goku-aura').style.display='none'; document.getElementById('fx-goku-aura').classList.remove('anim-golden-explosion'); document.body.classList.remove('shake'); }
+    else if(type === 'KATAKORI_ULT') { document.getElementById('fx-psychic-wave').style.display='block'; document.getElementById('fx-psychic-wave').classList.add('anim-psychic-pulse'); document.body.classList.add('shake'); await new Promise(r=>setTimeout(r,1500)); document.getElementById('fx-psychic-wave').style.display='none'; document.getElementById('fx-psychic-wave').classList.remove('anim-psychic-pulse'); document.body.classList.remove('shake'); }
+    else if(type === 'LELOUCH_ULT') { document.getElementById('fx-geass-eye').style.display='block'; document.getElementById('fx-geass-eye').classList.add('anim-geass-manifest'); document.body.classList.add('shake'); await new Promise(r=>setTimeout(r,2000)); document.getElementById('fx-geass-eye').style.display='none'; document.getElementById('fx-geass-eye').classList.remove('anim-geass-manifest'); document.body.classList.remove('shake'); }
+    else if(type === 'HIGORUMA_ULT') {
+        const courtroom = document.getElementById('fx-courtroom');
+        courtroom.style.display = 'block';
+        courtroom.classList.add('anim-courtroom-build');
+        
+        const papersContainer = document.getElementById('courtroom-papers');
+        papersContainer.innerHTML = '';
+        for(let i = 0; i < 25; i++) {
+            setTimeout(() => {
+                let paper = document.createElement('div');
+                paper.className = 'flying-paper';
+                paper.innerText = ['📜', '📄', '📋', '🧾', '📑'][Math.floor(Math.random() * 5)];
+                paper.style.left = Math.random() * 100 + '%';
+                paper.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                papersContainer.appendChild(paper);
+            }, i * 80);
+        }
+        
+        document.body.classList.add('shake');
+        await new Promise(r => setTimeout(r, 2000));
+        document.body.classList.remove('shake');
+    }
+    else if(type === 'GARO_ULT') {
+        document.getElementById('fx-garo-wolf').style.display='flex';
+        document.querySelectorAll('#fx-garo-wolf .wolf-claw').forEach(el => el.classList.add('anim-wolf-slash'));
+        document.body.classList.add('shake');
+        await new Promise(r=>setTimeout(r,1800));
+        document.getElementById('fx-garo-wolf').style.display='none';
+        document.querySelectorAll('#fx-garo-wolf .wolf-claw').forEach(el => el.classList.remove('anim-wolf-slash'));
+        document.body.classList.remove('shake');
+    }
+    else if(type === 'ARIN_ULT') {
+        document.body.classList.add('fx-naruto-chakra','shake');
+        await new Promise(r=>setTimeout(r,1200));
+        document.body.classList.remove('fx-naruto-chakra','shake');
+    }
+    else if(type === 'ZOE_ULT') {
+        document.getElementById('fx-toxic-wind') && (document.getElementById('fx-toxic-wind').style.display='flex');
+        document.body.classList.add('shake');
+        await new Promise(r=>setTimeout(r,1500));
+        document.getElementById('fx-toxic-wind') && (document.getElementById('fx-toxic-wind').style.display='none');
+        document.body.classList.remove('shake');
+    }
+}
+
+function shakeTarget(playerId) { const el = document.getElementById(playerId===1?'p1-ui':'p2-ui'); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),400); }
+
+function applyDamage(defender, amount, ignoreShield=false, isReflect=false) {
+    let actualDmg = amount;
+    if (defender.char === 'ميرلين') actualDmg *= 1.15;
+    if (defender.predictSuccessThisTurn && actualDmg > 0) {
+        actualDmg *= 0.8;
+        log(`🔮 تقليل ضرر 20% بفضل التنبؤ الناجح`);
+    }
+    if (defender.melodyDmgReduction>0 && actualDmg>0 && !isReflect) { actualDmg *= 0.85; defender.melodyDmgReduction--; log(`🎀 <b>لحن الصداقة!</b> تقليل الضرر 15%`); }
+    if (defender.char==='دكتور سترينج' && defender.mana>=80) { actualDmg *= 0.8; if(Math.random()<0.10 && actualDmg>0 && !ignoreShield && !isReflect) { let attacker = defender.id===1?gameState.p2:gameState.p1; log(`🛡️ <b>درع الماندالا!</b> عكس ${Math.round(actualDmg)} ضرر`); applyDamage(attacker, actualDmg, true, true); actualDmg=0; } }
+    if (!ignoreShield && defender.shield>0 && actualDmg>0) { if(defender.shield>=actualDmg) { defender.shield-=actualDmg; actualDmg=0; } else { actualDmg-=defender.shield; defender.shield=0; } }
+    defender.hp -= actualDmg;
+    if(defender.char==='ناروتو أوزوماكي' && defender.tails>=8 && actualDmg>0 && !isReflect) { let reflectDmg=actualDmg*0.15; let attacker=defender.id===1?gameState.p2:gameState.p1; log(`🦊 الكيان الغاضب يعكس ${Math.round(reflectDmg)}`); applyDamage(attacker, reflectDmg, true, true); }
+    if(!isReflect) {
+        defender.lastTurnDmgTaken += actualDmg;
+        let attacker = defender.id===1?gameState.p2:gameState.p1;
+        attacker.lastTurnDmgDealt += actualDmg;
+        if (defender.id === 1) {
+            gameState.stats.p1Taken += actualDmg;
+        } else {
+            gameState.stats.p2Taken += actualDmg;
+        }
+        let attackerStats = defender.id === 1 ? gameState.p2 : gameState.p1;
+        if (attackerStats.id === 1) {
+            gameState.stats.p1Dam += actualDmg;
+        } else {
+            gameState.stats.p2Dam += actualDmg;
+        }
+        if (defender.char==='غارو' && actualDmg > 0) {
+            defender.comboCount = Math.min(5, defender.comboCount + 1);
+            defender.lastComboUpdateTurn = gameState.turnCounter;
+            log(`🐺 غارو يكتسب كومبو! المستوى: ${defender.comboCount}`);
+        }
+        if (defender.char==='أرين' && actualDmg > 0) {
+            defender.bloodRage = Math.min(100, defender.bloodRage + Math.floor(actualDmg / 5));
+        }
+        if (defender.char==='زوي' && actualDmg >= 200 && !isReflect) {
+            defender.purity = Math.min(6, defender.purity + 2);
+            log(`🕊️ صدمة الخطر! نقاء زوي يرتفع إلى ${defender.purity}`);
+        }
+    }
+    return actualDmg;
+}
+
+async function checkObjection(defender, attacker) {
+    if(defender.char==='سول جودمان' && (defender.objection||0)>0) { if(Math.random() < defender.objection*0.10) { defender.objection=0; await playCinematic("« OBJECTION! اعتراض! »","OBJECTION"); log(`⚖️ <b>ثغرة قانونية!</b> سول اعترض وأبطل هجوم ${attacker.name}!`); return true; } }
+    return false;
+}
+
+function countStatusEffects() {
+    let count = 0;
+    [gameState.p1, gameState.p2].forEach(p => {
+        ['stun','ultBan','dot','tsukuyomi','noParry','objection','signalCut','healBan','kuromiChannel','inkMark','spiderPanel','fade','gas','bleed','hallucination','timeSave','limboBuff','defenseShatter','spiderHeal','insuranceFraud','catnapSleep','tails','roseMarks','melodyDmgReduction'].forEach(k => { if(p[k]) count++; });
+    });
+    return count;
+}
+
+window.triggerAction = function(playerNum, action) {
+    if (gameState.isInputLocked || gameState.parryWindow || gameState.turn !== playerNum) return;
+    if (gameState.trialActive && (action === 'ULT')) {
+        log('❌ لا يمكن استخدام الألتمت أثناء المحاكمة.');
+        return;
+    }
+    if (playerNum === 1) gameState.stats.p1Actions[action] = (gameState.stats.p1Actions[action] || 0) + 1;
+    else gameState.stats.p2Actions[action] = (gameState.stats.p2Actions[action] || 0) + 1;
+
+    gameState.isInputLocked = true;
+    updateUI();
+    if (gameState.trialActive && gameState.trialTurnCount < 6) {
+        handleTrialAction(playerNum, action);
+    } else {
+        handleAction(playerNum, action);
+    }
+}
+
+function incrementParryTotal(defender) {
+    if (defender.id === 1) gameState.stats.p1ParryTotal++;
+    else gameState.stats.p2ParryTotal++;
+}
+
+window.triggerParry = function(playerNum) {
+    if (gameState.parryWindow && gameState.turn !== playerNum) {
+        gameState.parrySuccess = true;
+        if (playerNum === 1) {
+            gameState.stats.p1ParrySuccess++;
+        } else {
+            gameState.stats.p2ParrySuccess++;
+        }
+        gameState.isInputLocked = true;
+        updateUI();
+    }
+}
+
+function resolvePrediction(defender, attackerAction) {
+    if (defender.char !== 'كاتا كوري' || !defender.predictChoice) return;
+    if (defender.v2Turns > 0) {
+        defender.predictCounter = Math.min(2, defender.predictCounter + 1);
+        defender.predictSuccessThisTurn = true;
+        log(`🔮 (الغريزة المطلقة) توقع صحيح تلقائياً! العداد: ${defender.predictCounter}/2`);
+        if (defender.predictCounter === 2 && defender.v2Turns === 0) {
+            defender.v2Turns = 6;
+            log(`🔥 دخل ${defender.name} في حالة الغريزة المطلقة (V2) لمدة 6 أدوار!`);
+        }
+        return;
+    }
+    if (defender.predictChoice === attackerAction) {
+        defender.predictCounter = Math.min(2, defender.predictCounter + 1);
+        defender.predictSuccessThisTurn = true;
+        log(`🎯 توقع صحيح! الحدس يشتعل. العداد: ${defender.predictCounter}/2`);
+        if (defender.predictCounter === 2 && defender.v2Turns === 0) {
+            defender.v2Turns = 6;
+            log(`🔥 دخل ${defender.name} في حالة الغريزة المطلقة (V2) لمدة 6 أدوار!`);
+        }
+    } else {
+        defender.predictSuccessThisTurn = false;
+    }
+    defender.predictChoice = null;
+}
+
+window.openPrediction = function(pNum) {
+    const player = pNum === 1 ? gameState.p1 : gameState.p2;
+    if (player.char !== 'كاتا كوري' || gameState.turn !== pNum || gameState.isInputLocked) return;
+    const modal = document.getElementById('prediction-modal');
+    const btnsContainer = document.getElementById('prediction-btns');
+    btnsContainer.innerHTML = '';
+    const actions = pNum === 1 ? ['A','S','D','W'] : ['1','2','3','4'];
+    const labels = ['هجوم','مهارة','ألتمت','علاج'];
+    actions.forEach((key, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-agree';
+        btn.style.width = 'auto';
+        btn.innerText = `${labels[idx]} (${key})`;
+        btn.onclick = () => {
+            player.predictChoice = key === 'A'||key==='1' ? 'NORMAL' : key==='S'||key==='2' ? 'SKILL' : key==='D'||key==='3' ? 'ULT' : 'HEAL';
+            modal.style.display = 'none';
+            log(`🔮 ${player.name} يتوقع أن يستخدم الخصم ${labels[idx]}`);
+            gameState.isInputLocked = false;
+            updateUI();
+        };
+        btnsContainer.appendChild(btn);
+    });
+    modal.style.display = 'flex';
+};
+
+window.openGeass = function(pNum) {
+    const player = pNum === 1 ? gameState.p1 : gameState.p2;
+    if (player.char !== 'لولوش في بريتانيا' || gameState.turn !== pNum || gameState.isInputLocked || player.geassCharges <= 0) return;
+    const modal = document.getElementById('geass-modal');
+    const btnsContainer = document.getElementById('geass-btns');
+    btnsContainer.innerHTML = '';
+    const actions = ['NORMAL','SKILL','ULT','HEAL'];
+    const labels = ['هجوم (A)','مهارة (S)','ألتمت (D)','علاج (W)'];
+    actions.forEach((act, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-agree';
+        btn.style.width = 'auto';
+        btn.innerText = labels[idx];
+        btn.onclick = () => {
+            const enemy = pNum === 1 ? gameState.p2 : gameState.p1;
+            enemy.forcedAction = act;
+            enemy.forcedActionTurns = 2;
+            enemy.forcedActionPenalty = { damage: 400 };
+            player.geassCharges--;
+            modal.style.display = 'none';
+            log(`👁️ لولوش استخدم الجياس (${player.geassCharges} متبقية)! أجبر ${enemy.name} على استخدام ${labels[idx]} في دوره القادم.`);
+            gameState.isInputLocked = false;
+            updateUI();
+        };
+        btnsContainer.appendChild(btn);
+    });
+    modal.style.display = 'flex';
+};
+
+function checkForcedAction(player, chosenAction) {
+    if (!player.forcedAction || player.forcedActionTurns <= 0) return;
+    if (chosenAction !== player.forcedAction) {
+        log(`🚨 ${player.name} خالف الأمر المفروض!`);
+        if (player.forcedActionPenalty) {
+            if (player.forcedActionPenalty.damage) {
+                applyDamage(player, player.forcedActionPenalty.damage, true);
+                log(`💔 تلقى ${player.name} ${player.forcedActionPenalty.damage} ضرر مباشر!`);
+            }
+            if (player.forcedActionPenalty.stun) player.stun = Math.max(player.stun || 0, player.forcedActionPenalty.stun);
+            if (player.forcedActionPenalty.energyLoss) player.en = Math.max(0, player.en - player.forcedActionPenalty.energyLoss);
+        }
+    } else {
+        log(`✅ ${player.name} أطاع الأمر.`);
+    }
+    player.forcedAction = null;
+    player.forcedActionTurns = 0;
+    player.forcedActionPenalty = null;
+}
+
+function addNarutoTail(p) {
+    if(p.char!=='ناروتو أوزوماكي') return;
+    p.tails = Math.min(9, p.tails+1);
+    if(p.tails<=6) { if(Math.random()<0.5){ p.hp=Math.min(p.maxHp, p.hp+100); log(`🦊 <b>قوة الكيوبي!</b> +100 HP`); } else { p.narutoDmgBuff=true; log(`🦊 <b>قوة الكيوبي!</b> ضرر +10%`); } }
+    if(p.tails===7) log(`🦊 تغيرت المهارة!`);
+    if(p.tails===8) log(`🔥 الكيان الغاضب! منيع ويعكس الضرر`);
+    if(p.tails===9) log(`☢️ اكتمال الكيوبي!`);
+}
+
+function openCopyAbilityModal(attacker, defender) {
+    const modal = document.getElementById('copy-ability-modal');
+    const btnsContainer = document.getElementById('copy-ability-btns');
+    btnsContainer.innerHTML = '';
+    const abilities = [
+        { key: 'NORMAL', label: 'الهجوم العادي (A)' },
+        { key: 'SKILL', label: 'المهارة (S)' },
+        { key: 'ULT', label: 'الألتمت (D)' }
+    ];
+    abilities.forEach(ab => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-agree';
+        btn.style.width = 'auto'; btn.style.background = '#8a2be2'; btn.style.fontSize = '1rem';
+        btn.innerText = ab.label;
+        btn.onclick = () => {
+            attacker.copiedAbility = { type: ab.key, owner: defender.name };
+            modal.style.display = 'none';
+            log(`📋 أرين نسخ ${ab.label} من ${defender.name}!`);
+            gameState.isInputLocked = false;
+            updateUI();
+            finishTurn();
+        };
+        btnsContainer.appendChild(btn);
+    });
+    modal.style.display = 'flex';
+}
+
+// ========== نظام المحاكمة ==========
+function triggerTrial(initiator, defender) {
+    gameState.trialActive = true;
+    gameState.trialTurnCount = 0;
+    gameState.trialInitiator = initiator;
+    initiator.trialActive = true;
+    initiator.trialMeter = Math.min(10, initiator.evidence);
+    initiator.evidence = 0;
+    log(`🏛️ بدأت المحاكمة! مقياس الإدانة يبدأ من ${initiator.trialMeter}.`);
+}
+
+async function handleTrialAction(playerNum, action) {
+    let player = playerNum === 1 ? gameState.p1 : gameState.p2;
+    let enemy = playerNum === 1 ? gameState.p2 : gameState.p1;
+    if (!gameState.trialActive || gameState.trialTurnCount >= 6) {
+        finishTurn();
+        return;
+    }
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay';
+    modal.style.display = 'flex';
+    modal.innerHTML = `<div class="contract-paper info-paper"><h2>اختر إجراء المحكمة</h2><div id="trial-choices"></div></div>`;
+    document.body.appendChild(modal);
+    const choicesDiv = modal.querySelector('#trial-choices');
+    let choices = [];
+    if (player.id === gameState.trialInitiator.id) {
+        choices = [
+            { text: 'تقديم دليل قوي (+2 للمقياس)', effect: ()=> player.trialMeter = Math.min(10, player.trialMeter+2) },
+            { text: 'استجواب عدائي (+1 للمقياس)', effect: ()=> player.trialMeter = Math.min(10, player.trialMeter+1) },
+            { text: 'شهادة دامغة (+3 للمقياس)', effect: ()=> player.trialMeter = Math.min(10, player.trialMeter+3) }
+        ];
+    } else {
+        choices = [
+            { text: 'الدفع بالبراءة (-1 من المقياس)', effect: ()=> player.trialMeter = Math.max(0, player.trialMeter-1) },
+            { text: 'تقديم عذر غياب (-2 من المقياس)', effect: ()=> player.trialMeter = Math.max(0, player.trialMeter-2) },
+            { text: 'استدعاء شاهد (مقامرة)', effect: ()=> {
+                if (Math.random() < 0.6) {
+                    player.trialMeter = Math.min(10, player.trialMeter+2);
+                    applyDamage(enemy, 100, true);
+                    log('👥 انقلب الشاهد! +2 للمقياس و 100 ضرر.');
+                } else {
+                    player.trialMeter = Math.max(0, player.trialMeter-2);
+                    log('👥 شاهد موثوق، -2 من المقياس.');
+                }
+            }}
+        ];
+    }
+    choices.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-agree';
+        btn.innerText = c.text;
+        btn.onclick = async () => {
+            document.body.removeChild(modal);
+            c.effect();
+            log(`⚖️ ${player.name} اختار: ${c.text}`);
+            gameState.trialTurnCount++;
+            if (gameState.trialTurnCount >= 6) {
+                await endTrial();
+            } else {
+                finishTurn();
+            }
+        };
+        choicesDiv.appendChild(btn);
+    });
+}
+
+async function endTrial() {
+    let initiator = gameState.trialInitiator;
+    let meter = initiator.trialMeter;
+    gameState.trialActive = false;
+    initiator.trialActive = false;
+    let result = '';
+    if (meter >= 9) {
+        initiator.executionerMode = true;
+        initiator.permaUltBan = true;
+        let enemy = initiator.id === 1 ? gameState.p2 : gameState.p1;
+        enemy.ultBan = 999;
+        result = '⚰️ إعدام! الخصم محظور من الألتمت بشكل دائم، وهيرومي في طور المنفذ (5x).';
+    } else if (meter >= 6) {
+        let enemy = initiator.id === 1 ? gameState.p2 : gameState.p1;
+        enemy.ultBan = 4;
+        initiator.justiceMode = 3;
+        result = '🔨 إدانة! منع ألتمت 4 أدوار و عدالة +50%.';
+    } else if (meter >= 4) {
+        let enemy = initiator.id === 1 ? gameState.p2 : gameState.p1;
+        enemy.ultBan = 1;
+        result = '⚪ براءة! منع ألتمت دور واحد.';
+    } else {
+        initiator.stun = 2;
+        initiator.en = 0;
+        result = '🛡️ براءة كاملة! هيرومي يصعق ويفقد طاقته.';
+    }
+    log(`👨‍⚖️ الحكم: ${result}`);
+    updateUI();
+
+    const courtroom = document.getElementById('fx-courtroom');
+    if (courtroom && courtroom.style.display === 'block') {
+        courtroom.classList.remove('anim-courtroom-build');
+        courtroom.classList.add('anim-courtroom-destroy');
+        await new Promise(r => setTimeout(r, 800));
+        courtroom.classList.remove('anim-courtroom-destroy');
+        courtroom.style.display = 'none';
+        document.getElementById('courtroom-papers').innerHTML = '';
+    }
+
+    finishTurn();
+}
+
+// ========== حركات باقي الشخصيات ==========
+async function handleAction(player, action) {
+    let attacker = player===1?gameState.p1:gameState.p2;
+    let defender = player===1?gameState.p2:gameState.p1;
+
+    checkForcedAction(attacker, action);
+    resolvePrediction(defender, action);
+
+    if(attacker.char === 'ميرلين' && (attacker.stun > 0 || attacker.tsukuyomi > 0)) {
+        attacker.stun = 0; attacker.tsukuyomi = 0;
+        log(`🌑 ميرلين تتجاهل الصعق/الوهم بقوتها السحرية!`);
+    }
+
+    if(attacker.char==='ناروتو أوزوماكي' && attacker.tails>=8 && (attacker.stun>0||attacker.tsukuyomi>0)) { attacker.stun=0; attacker.tsukuyomi=0; log(`🔥 كسر التجميد/الوهم!`); }
+    if(attacker.stun>0) { log(`❌ ${attacker.name} محروم.`); finishTurn(); return; }
+
+    if(attacker.tsukuyomi>0) {
+        if(action==='NORMAL') { log(`👁️ تسوكيومي! ${attacker.name} يطعن نفسه`); applyDamage(attacker,150); shakeTarget(attacker.id); await new Promise(r=>setTimeout(r,1000)); finishTurn(); return; }
+        else if(action==='SKILL') { log(`😵 تحولت المهارة إلى علاج`); action='HEAL'; }
+        else if(action==='HEAL') { log(`😵 تحول العلاج إلى مهارة`); action='SKILL'; }
+    }
+
+    if(attacker.hallucination>0 && (action==='SKILL'||action==='ULT')) {
+        if(Math.random()<0.5) { log(`😱 هلوسة! فشل الهجوم`); if(action==='SKILL'){ if(attacker.char==='دكتور سترينج')attacker.mana=Math.max(0,attacker.mana-50); else attacker.en=Math.max(0,attacker.en-(gameState.gate==='VOID'?50:40)); } else attacker.en=0; await new Promise(r=>setTimeout(r,1500)); finishTurn(); return; }
+    }
+
+    // ==================== ناكل باين ====================
+    if(attacker.char==='ناكل باين') {
+        if(action==='NORMAL') {
+            defender.debt += 100; attacker.mana = Math.min(100, attacker.mana+20); attacker.en = Math.min(100, attacker.en+20);
+            log(`💰 ${attacker.name} أقرض ${defender.name} 100 نقطة! القرض: ${Math.round(defender.debt)}`);
+            finishTurn(); return;
+        } else if(action==='HEAL') {
+            if(attacker.healCharges<=0) { log("❌ لا توجد شحنات علاج!"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.healCharges--; let healAmt=400;
+            if(defender.debt>0) { let reduce=Math.min(100,defender.debt); defender.debt-=reduce; healAmt+=reduce; }
+            attacker.hp=Math.min(attacker.maxHp,attacker.hp+healAmt); attacker.en=Math.min(100,attacker.en+15);
+            log(`💚 استرداد الأصول! شُفي ${healAmt} HP`); finishTurn(); return;
+        } else if(action==='SKILL') {
+            if(attacker.en<(gameState.gate==='VOID'?50:40)) { log("❌ طاقة غير كافية!"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en-=(gameState.gate==='VOID'?50:40);
+            defender.debtDoubleInterest=true; let shieldAmt=Math.floor(defender.debt*0.15); addShield(attacker,shieldAmt);
+            log(`📈 تضاعف الفائدة! درع ${shieldAmt}`); finishTurn(); return;
+        } else if(action==='ULT') {
+            if(attacker.en<100||attacker.ultBan>0) { log("❌ لا يمكنك استخدام الألتمت!"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en=0; let debtDmg=Math.round(defender.debt); defender.debt=0;
+            let actual=applyDamage(defender,debtDmg,true);
+            log(`💥 الإفلاس القسري! ${Math.round(actual)} ضرر حقيقي`);
+            if(debtDmg>1000) { defender.stun=1; log(`🔨 مطرقة الإفلاس!`); }
+            finishTurn(); return;
+        }
+    }
+
+    // ==================== كاتا كوري ====================
+    if(attacker.char==='كاتا كوري') {
+        const v2 = attacker.v2Turns > 0;
+        if(action==='NORMAL') {
+            let dmg = v2 ? 200 : 140; let enGain = v2 ? 20 : 15;
+            attacker.en = Math.min(100, attacker.en + enGain);
+            const atkUI=document.getElementById(`p${player}-ui`); atkUI.classList.add('anim-normal-atk'); setTimeout(()=>atkUI.classList.remove('anim-normal-atk'),300);
+            if(!await checkObjection(defender,attacker)) {
+                if(!defender.noParry) { incrementParryTotal(defender); gameState.parryWindow=true; gameState.parrySuccess=false; gameState.isInputLocked=true; document.getElementById('parry-ui').style.visibility='visible'; updateUI(); log(`⚔️ هجوم قادم!`); await new Promise(r=>setTimeout(r,1500)); document.getElementById('parry-ui').style.visibility='hidden'; gameState.parryWindow=false; updateUI(); if(gameState.parrySuccess) dmg=Math.floor(dmg*0.8); }
+                let finalDmg=gameState.gate=='VOID'?Math.floor(dmg*1.3):dmg;
+                applyDamage(defender,finalDmg,false); log(`💥 ${Math.round(finalDmg)} ضرر`); shakeTarget(defender.id);
+            }
+            finishTurn(); return;
+        } else if(action==='HEAL') {
+            if(attacker.healCharges<=0){ log("❌ لا شحنات"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.healCharges--; attacker.en=Math.min(100,attacker.en+15);
+            if(v2){ attacker.hp=Math.min(attacker.maxHp,attacker.hp+500); ['dot','bleed','gas','tsukuyomi','fade','noParry','ribbon','inkMark','stun','hallucination','defenseShatter','signalCut','healBan'].forEach(k=>attacker[k]=0); log(`🍩 استرداد الفريسة: +500 HP وتطهير`); }
+            else { attacker.hp=Math.min(attacker.maxHp,attacker.hp+350); log(`🍩 +350 HP`); }
+            finishTurn(); return;
+        } else if(action==='SKILL') {
+            if(attacker.en<(gameState.gate=='VOID'?50:40)){ log("❌ طاقة"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en-=(gameState.gate=='VOID'?50:40);
+            let dmg = v2 ? 300 : 220;
+            if(v2){ let ignored=Math.floor(defender.shield*0.4); defender.shield-=ignored; dmg=Math.max(0,dmg-(defender.shield||0)); log(`🍩 تمزيق التركيز: تجاهل 40% درع`); }
+            applyDamage(defender,dmg,false); shakeTarget(defender.id);
+            finishTurn(); return;
+        } else if(action==='ULT') {
+            if(attacker.ultBan>0||attacker.en<100){ log("❌ لا يمكن استخدام الألتمت"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en=0; let dmg = v2 ? 800 : 650; let ignore = v2 ? true : false;
+            await playCinematic("« انهيار العقل" + (v2 ? " المطلق" : "") + "! »", "KATAKORI_ULT");
+            applyDamage(defender,dmg,ignore); log(`🧠 انهيار العقل: ${Math.round(dmg)} ضرر`); shakeTarget(defender.id);
+            finishTurn(); return;
+        }
+    }
+
+    // ==================== لولوش ====================
+    if(attacker.char==='لولوش في بريتانيا') {
+        if(action==='ULT') {
+            if(attacker.ultBan>0||attacker.en<100){ log("❌ لا يمكن استخدام الألتمت"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en=0;
+            const modal = document.getElementById('geass-modal');
+            const btnsContainer = document.getElementById('geass-btns');
+            btnsContainer.innerHTML = '';
+            const actions = ['NORMAL','SKILL','ULT','HEAL'];
+            const labels = ['هجوم','مهارة','ألتمت','علاج'];
+            actions.forEach((act,idx)=>{
+                const btn = document.createElement('button'); btn.className='btn-agree'; btn.style.width='auto'; btn.innerText=labels[idx];
+                btn.onclick = async () => {
+                    defender.forcedAction=act; defender.forcedActionTurns=2; defender.forcedActionPenalty={damage:500, energyLoss:100};
+                    modal.style.display='none';
+                    await playCinematic("« الجياس المطلق! »", "LELOUCH_ULT");
+                    log(`👁️ الجياس المطلق! ${defender.name} مجبر على ${labels[idx]} لدورين`);
+                    gameState.isInputLocked=false; updateUI(); finishTurn();
+                };
+                btnsContainer.appendChild(btn);
+            });
+            modal.style.display='flex'; return;
+        }
+        if(action==='NORMAL') {
+            let dmg=130, enGain=20;
+            if(defender.forcedAction && defender.forcedActionTurns>0) enGain+=5;
+            attacker.en=Math.min(100,attacker.en+enGain);
+            defender.noParry = (defender.noParry||0)+1;
+            const atkUI=document.getElementById(`p${player}-ui`); atkUI.classList.add('anim-normal-atk'); setTimeout(()=>atkUI.classList.remove('anim-normal-atk'),300);
+            if(!await checkObjection(defender,attacker)) {
+                if(!defender.noParry) { incrementParryTotal(defender); gameState.parryWindow=true; gameState.parrySuccess=false; gameState.isInputLocked=true; document.getElementById('parry-ui').style.visibility='visible'; updateUI(); log(`⚔️ هجوم قادم!`); await new Promise(r=>setTimeout(r,1500)); document.getElementById('parry-ui').style.visibility='hidden'; gameState.parryWindow=false; updateUI(); if(gameState.parrySuccess) dmg=Math.floor(dmg*0.8); }
+                let finalDmg=gameState.gate=='VOID'?Math.floor(dmg*1.3):dmg;
+                applyDamage(defender,finalDmg,false); log(`♟️ سلاح الشطرنج: ${Math.round(finalDmg)} ضرر`); shakeTarget(defender.id);
+            }
+            finishTurn(); return;
+        } else if(action==='HEAL') {
+            if(attacker.healCharges<=0){ log("❌ لا شحنات"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.healCharges--; attacker.hp=Math.min(attacker.maxHp,attacker.hp+400);
+            if(defender.forcedAction && defender.forcedActionTurns>0) attacker.en=Math.min(100,attacker.en+80);
+            log(`📋 تخطيط مثالي: +400 HP`); finishTurn(); return;
+        } else if(action==='SKILL') {
+            if(attacker.en<40){ log("❌ طاقة"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en-=40; let dmg=200;
+            if(defender.forcedAction && defender.forcedActionTurns>0) dmg=280;
+            defender.noParry = (defender.noParry||0)+1;
+            applyDamage(defender,dmg); log(`🗣️ كلمة القائد: ${dmg} ضرر`); shakeTarget(defender.id);
+            finishTurn(); return;
+        }
+    }
+
+    // ==================== غوكو ====================
+    if(attacker.char==='غوكو') {
+        if(action==='ULT') {
+            if(attacker.ultBan>0||attacker.en<100) { log("❌ لا يمكن استخدام الألتمت"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en=0;
+            if(attacker.ssjMode===0 && !attacker.hasUsedSSJ1) {
+                await playCinematic("« سوبر سيان! »", "GOKU_ULT");
+                attacker.ssjMode=1; attacker.ssjTurns=4; attacker.hasUsedSSJ1=true; addShield(attacker,200);
+                log(`🐉 تحول غوكو إلى سوبر سيان! 4 أدوار تبدأ من التالي.`); finishTurn(); return;
+            } else if(attacker.ssjMode===0 && attacker.hasUsedSSJ1) {
+                await playCinematic("« سوبر سيان 2! »", "GOKU_ULT");
+                applyDamage(defender,450,true);
+                attacker.ssjMode=2; attacker.ssjTurns=4; addShield(attacker,400);
+                log(`⚡ تحول غوكو إلى سوبر سيان 2! 450 ضرر فوري.`); finishTurn(); return;
+            }
+        }
+        if(action==='NORMAL') {
+            let dmg=140, enGain=35;
+            if(attacker.ssjMode===1) { dmg=248; enGain=25; } else if(attacker.ssjMode===2) { dmg=300; enGain=30; }
+            attacker.en=Math.min(100,attacker.en+enGain);
+            const atkUI=document.getElementById(`p${player}-ui`); atkUI.classList.add('anim-normal-atk'); setTimeout(()=>atkUI.classList.remove('anim-normal-atk'),300);
+            if(!await checkObjection(defender,attacker)) {
+                if(!defender.noParry) { incrementParryTotal(defender); gameState.parryWindow=true; gameState.parrySuccess=false; gameState.isInputLocked=true; document.getElementById('parry-ui').style.visibility='visible'; updateUI(); log(`⚔️ هجوم قادم!`); await new Promise(r=>setTimeout(r,1500)); document.getElementById('parry-ui').style.visibility='hidden'; gameState.parryWindow=false; updateUI(); if(gameState.parrySuccess) dmg=Math.floor(dmg*0.8); }
+                let finalDmg=gameState.gate=='VOID'?Math.floor(dmg*1.3):dmg;
+                applyDamage(defender,finalDmg,false); log(`💥 ${Math.round(finalDmg)} ضرر`); shakeTarget(defender.id);
+            }
+            finishTurn(); return;
+        } else if(action==='HEAL') {
+            if(attacker.healCharges<=0){ log("❌ لا شحنات"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.healCharges--; attacker.en=Math.min(100,attacker.en+15);
+            if(attacker.ssjMode>=1) { attacker.hp=Math.min(attacker.maxHp,attacker.hp+600); ['dot','bleed','gas','tsukuyomi','fade','noParry','ribbon','inkMark','stun','hallucination','defenseShatter','signalCut','healBan'].forEach(k=>attacker[k]=0); log(`💚 حبة السينزو! +600 HP وتطهير`); }
+            else { attacker.hp=Math.min(attacker.maxHp,attacker.hp+350); log(`💚 +350 HP`); }
+            finishTurn(); return;
+        } else if(action==='SKILL') {
+            if(attacker.ssjMode===0) { if(attacker.en<40){ log("❌ طاقة"); gameState.isInputLocked=false; updateUI(); return; } attacker.en-=40; applyDamage(defender,220); log(`💥 كامي كامي ها`); shakeTarget(defender.id); finishTurn(); return; }
+            else { if(attacker.en<50){ log("❌ طاقة"); gameState.isInputLocked=false; updateUI(); return; } attacker.en-=50;
+                let dmg=0, ignore=false;
+                if(attacker.ssjMode===1) { if(Math.random()<0.5){ dmg=300; ignore=true; log(`🎱 كرة الروح`); } else { dmg=280; defender.en=Math.max(0,defender.en-20); log(`💥 كمي كمي ها`); } }
+                else { if(Math.random()<0.5){ dmg=420; ignore=true; log(`🎱 كرة الروح العملاقة`); } else { dmg=370; defender.en=Math.max(0,defender.en-30); log(`💥 كمي كمي ها المتطورة`); } }
+                applyDamage(defender,dmg,ignore); shakeTarget(defender.id); finishTurn(); return;
+            }
+        }
+    }
+
+    // ==================== غارو (معدل) ====================
+    if(attacker.char==='غارو') {
+        if(action==='NORMAL') {
+            let dmg=180, enGain=25;
+            if(attacker.comboCount>=3) { attacker.en=Math.min(100,attacker.en+10); log(`🐺 غارو يكتسب 10 طاقة إضافية`); }
+            if(attacker.comboCount===5) dmg=Math.floor(dmg*1.3);
+            attacker.en=Math.min(100,attacker.en+enGain);
+            const atkUI=document.getElementById(`p${player}-ui`); atkUI.classList.add('anim-normal-atk'); setTimeout(()=>atkUI.classList.remove('anim-normal-atk'),300);
+            if(!await checkObjection(defender,attacker)) {
+                if(!defender.noParry) { incrementParryTotal(defender); gameState.parryWindow=true; gameState.parrySuccess=false; gameState.isInputLocked=true; document.getElementById('parry-ui').style.visibility='visible'; updateUI(); log(`⚔️ هجوم قادم!`); await new Promise(r=>setTimeout(r,1500)); document.getElementById('parry-ui').style.visibility='hidden'; gameState.parryWindow=false; updateUI(); if(gameState.parrySuccess) dmg=Math.floor(dmg*0.8); }
+                let finalDmg=gameState.gate=='VOID'?Math.floor(dmg*1.3):dmg;
+                applyDamage(defender,finalDmg,false); log(`💥 ${Math.round(finalDmg)} ضرر`); shakeTarget(defender.id);
+            }
+            finishTurn(); return;
+        } else if(action==='HEAL') {
+            if(attacker.healCharges<=0){ log("❌ لا شحنات"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.healCharges--; attacker.en=Math.min(100,attacker.en+15);
+            attacker.hp=Math.min(attacker.maxHp,attacker.hp+350);
+            if(attacker.comboCount===5) { attacker.en=Math.min(100,attacker.en+30); ['dot','bleed','gas','tsukuyomi','fade','noParry','ribbon','inkMark','stun','hallucination','defenseShatter','signalCut','healBan'].forEach(k=>attacker[k]=0); log(`🐺 استجماع القوة! +350 HP وتطهير`); }
+            else { log(`💚 +350 HP`); }
+            finishTurn(); return;
+        } else if(action==='SKILL') {
+            if(attacker.en<(gameState.gate=='VOID'?50:40)) { log("❌ طاقة"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en-=(gameState.gate=='VOID'?50:40);
+            let dmg=250, ignorePart=0.5;
+            if(attacker.comboCount===5) { dmg=350; ignorePart=1; }
+            let defShield=defender.shield;
+            let shieldIgnored=Math.floor(defShield*ignorePart);
+            defender.shield-=shieldIgnored;
+            dmg=Math.max(0,dmg-(defShield-shieldIgnored));
+            attacker.comboCount=Math.min(5, attacker.comboCount+2);
+            attacker.lastComboUpdateTurn=gameState.turnCounter;
+            log(`🐺 أسلوب الماء المتدفق! ${dmg} ضرر، تجاهل ${Math.round(ignorePart*100)}% درع. الكومبو: ${attacker.comboCount}`);
+            applyDamage(defender,dmg,true);
+            shakeTarget(defender.id);
+            finishTurn(); return;
+        } else if(action==='ULT') {
+            if(attacker.ultBan>0||attacker.en<100){ log("❌ لا يمكن استخدام الألتمت"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en=0;
+            let dmg=650, stunDur=1, ultBanDur=0;
+            if(attacker.comboCount===5) { dmg=800; ultBanDur=1; }
+            await playCinematic("« تقنية محرمة: الفناء! »", "GARO_ULT");
+            applyDamage(defender,dmg,true);
+            defender.stun=Math.max(defender.stun,stunDur);
+            if(ultBanDur>0) defender.ultBan=Math.max(defender.ultBan,ultBanDur);
+            log(`☢️ التقنية المحرمة! ${Math.round(dmg)} ضرر حقيقي`);
+            shakeTarget(defender.id);
+            finishTurn(); return;
+        }
+    }
+
+    // ==================== ميرلين ====================
+    if(attacker.char === 'ميرلين') {
+        if(action == 'NORMAL') {
+            let dmg = 110; let enGain = 20;
+            if(defender.en > 0) { let stolen = Math.min(10, defender.en); defender.en -= stolen; attacker.en = Math.min(100, attacker.en + stolen + enGain); log(`🌑 ميرلين تسرق ${stolen} طاقة`); }
+            else { attacker.en = Math.min(100, attacker.en + enGain); }
+            const atkUI=document.getElementById(`p${player}-ui`); atkUI.classList.add('anim-normal-atk'); setTimeout(()=>atkUI.classList.remove('anim-normal-atk'),300);
+            if(!await checkObjection(defender,attacker)) {
+                if(!defender.noParry) { incrementParryTotal(defender); gameState.parryWindow=true; gameState.parrySuccess=false; gameState.isInputLocked=true; document.getElementById('parry-ui').style.visibility='visible'; updateUI(); log(`⚔️ هجوم قادم!`); await new Promise(r=>setTimeout(r,1500)); document.getElementById('parry-ui').style.visibility='hidden'; gameState.parryWindow=false; updateUI(); if(gameState.parrySuccess) dmg=Math.floor(dmg*0.8); }
+                let finalDmg=gameState.gate=='VOID'?Math.floor(dmg*1.3):dmg;
+                applyDamage(defender,finalDmg,false); log(`💥 كرة سحرية صغيرة: ${Math.round(finalDmg)} ضرر`); shakeTarget(defender.id);
+            }
+            finishTurn(); return;
+        } else if(action == 'HEAL') {
+            if(attacker.healCharges<=0){ log("❌ لا شحنات"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.healCharges--; let healAmt = 350; let extraFromShield = 0;
+            if(attacker.shield > 0) { let consumedShield = Math.floor(attacker.shield * 0.25); extraFromShield = Math.min(200, Math.floor(consumedShield * 1.5)); attacker.shield -= consumedShield; }
+            let extraFromEnergy = 0; let purify = false;
+            if(attacker.en > 50) { attacker.en -= 25; extraFromEnergy = 150; purify = true; }
+            let totalHeal = Math.min(650, healAmt + extraFromShield + extraFromEnergy);
+            attacker.hp = Math.min(attacker.maxHp, attacker.hp + totalHeal); attacker.en = Math.min(100, attacker.en + 20);
+            if(purify) { ['dot','bleed','gas','tsukuyomi','fade','noParry','ribbon','inkMark','stun','hallucination','defenseShatter','signalCut','healBan'].forEach(k=> attacker[k]=0); log(`🌑 امتصاص السحر الشافي: +${totalHeal} صحة، تطهير كامل`); }
+            else { log(`🌑 امتصاص السحر الشافي: +${totalHeal} صحة`); }
+            finishTurn(); return;
+        } else if(action == 'SKILL') {
+            if(attacker.en < 30) { log("❌ طاقة غير كافية (تحتاج 30)"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en -= 30; let lostEnergy = Math.floor(defender.en / 2); defender.en -= lostEnergy;
+            let gainedShield = lostEnergy * 2; addShield(attacker, gainedShield); attacker.noParry = 1;
+            log(`🌑 امتصاص السحر! خسر الخصم ${lostEnergy} طاقة، واكتسبت ميرلين ${gainedShield} درع`); finishTurn(); return;
+        } else if(action == 'ULT') {
+            if(attacker.ultBan>0 || attacker.en<100){ log("❌ لا يمكن استخدام الألتمت"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en = 0; let baseDmg = 700; let sacrificedShield = attacker.shield; attacker.shield = 0;
+            let totalDmg = baseDmg + sacrificedShield;
+            await playCinematic("« كرة النهاية! »", "LASER");
+            if(totalDmg > 800) { applyDamage(defender, totalDmg, true); log(`🌑 كرة النهاية تخترق بالكامل! ${totalDmg} ضرر حقيقي`); }
+            else { let dmgAfterShield = totalDmg; if(defender.shield > 0) { let reducedShield = Math.floor(defender.shield * 0.5); dmgAfterShield = totalDmg - reducedShield; defender.shield = Math.max(0, defender.shield - reducedShield); } applyDamage(defender, dmgAfterShield, true); log(`🌑 كرة النهاية: ${totalDmg} ضرر (اختراق 50% درع)`); }
+            shakeTarget(defender.id); finishTurn(); return;
+        }
+    }
+
+    // ==================== أرين ====================
+    if(attacker.char === 'أرين') {
+        if (action === 'NORMAL') {
+            attacker.bloodRage = Math.min(100, attacker.bloodRage + 5);
+            let dmg = 140 + (attacker.hornLevel >= 2 ? Math.floor(attacker.hornLevel * 14) : 0);
+            if (attacker.frenzy) dmg = Math.floor(dmg * 1.2);
+            let enGain = 20 + (attacker.hornLevel >= 1 ? 5 : 0);
+            attacker.en = Math.min(100, attacker.en + enGain);
+            defender.bleed = (defender.bleed || 0) + 2;
+            log(`🩸 مخلب الدم: نزيف 2`);
+            if (attacker.hornLevel >= 5) {
+                let halfDmg = Math.floor(dmg * 0.5);
+                applyDamage(defender, halfDmg, false);
+                log(`🩸 الضربة المزدوجة!`);
+            }
+            const atkUI=document.getElementById(`p${player}-ui`); atkUI.classList.add('anim-normal-atk'); setTimeout(()=>atkUI.classList.remove('anim-normal-atk'),300);
+            if(!await checkObjection(defender,attacker)) {
+                if(!defender.noParry) { incrementParryTotal(defender); gameState.parryWindow=true; gameState.parrySuccess=false; gameState.isInputLocked=true; document.getElementById('parry-ui').style.visibility='visible'; updateUI(); log(`⚔️ هجوم قادم!`); await new Promise(r=>setTimeout(r,1500)); document.getElementById('parry-ui').style.visibility='hidden'; gameState.parryWindow=false; updateUI(); if(gameState.parrySuccess) dmg=Math.floor(dmg*0.8); }
+                applyDamage(defender, dmg, false); log(`💥 ${Math.round(dmg)} ضرر`); shakeTarget(defender.id);
+            }
+            finishTurn(); return;
+        } else if (action === 'HEAL') {
+            if (attacker.healCharges <= 0) { log("❌ لا شحنات"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.healCharges--;
+            if (attacker.frenzy) { attacker.frenzy = false; attacker.hp = Math.min(attacker.maxHp, attacker.hp + 300); log(`🧘 تهدئة الهياج: +300 صحة`); }
+            else if (attacker.hp < attacker.maxHp * 0.5) { attacker.hp = Math.min(attacker.maxHp, attacker.hp + 450); log(`💚 +450 صحة`); }
+            else { attacker.hp = Math.min(attacker.maxHp, attacker.hp + 250); log(`💚 +250 صحة`); }
+            attacker.en = Math.min(100, attacker.en + 15);
+            finishTurn(); return;
+        } else if (action === 'SKILL') {
+            if (attacker.en < 30) { log("❌ طاقة غير كافية"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en -= 30;
+            let shieldAmt = 150 + (attacker.hornLevel * 20);
+            addShield(attacker, shieldAmt);
+            let heal = attacker.bloodRage * 2;
+            attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+            attacker.bloodRage = 0;
+            log(`🛡️ درع الضحية: +${shieldAmt} درع، واستهلك الغضب ليشفى ${heal} صحة`);
+            finishTurn(); return;
+        } else if (action === 'ULT') {
+            if (attacker.ultBan > 0 || attacker.en < 100) { log("❌ لا يمكن استخدام الألتمت"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en = 0;
+            attacker.hp -= 200;
+            if (attacker.hp <= 0) { attacker.hp = 1; }
+            if (attacker.hornLevel < 8) {
+                attacker.hornLevel++;
+                await playCinematic(`« بزوغ القرن ${attacker.hornLevel}! »`, "ARIN_ULT");
+                log(`👿 بزوغ القرن! المستوى ${attacker.hornLevel}`);
+                if (attacker.hornLevel === 4) {
+                    openCopyAbilityModal(attacker, defender);
+                    return;
+                }
+                if (attacker.hornLevel === 8) {
+                    attacker.horn8Active = true;
+                    attacker.horn8Turns = 4;
+                    attacker.copiedAbility = null;
+                    addShield(attacker, 500);
+                    log(`💀 التحول النهائي!`);
+                }
+            } else {
+                await playCinematic("« فناء الشيطان! »", "ARIN_ULT");
+                applyDamage(defender, 600, true);
+                defender.ultBan = Math.max(defender.ultBan || 0, 2);
+                log(`🔥 فناء الشيطان: 600 ضرر حقيقي ومنع الألتمت`);
+            }
+            finishTurn(); return;
+        }
+    }
+
+    // ==================== زوي ====================
+    if(attacker.char === 'زوي') {
+        if (action === 'NORMAL') {
+            let dmg = 120;
+            let enGain = 20;
+            if (attacker.purity >= 4) defender.noParry = Math.max(defender.noParry || 0, 1);
+            attacker.en = Math.min(100, attacker.en + enGain);
+            defender.toxinStacks = (defender.toxinStacks || 0) + 1;
+            if (defender.toxinStacks >= 3 && !defender.toxinExploded) {
+                defender.toxinExploded = true;
+                defender.stun = 1;
+                defender.toxinStacks = 0;
+                log(`💚 انفجار السم! الخصم مشلول`);
+            }
+            const atkUI=document.getElementById(`p${player}-ui`); atkUI.classList.add('anim-normal-atk'); setTimeout(()=>atkUI.classList.remove('anim-normal-atk'),300);
+            if(!await checkObjection(defender,attacker)) {
+                if(!defender.noParry) { incrementParryTotal(defender); gameState.parryWindow=true; gameState.parrySuccess=false; gameState.isInputLocked=true; document.getElementById('parry-ui').style.visibility='visible'; updateUI(); log(`⚔️ هجوم قادم!`); await new Promise(r=>setTimeout(r,1500)); document.getElementById('parry-ui').style.visibility='hidden'; gameState.parryWindow=false; updateUI(); if(gameState.parrySuccess) dmg=Math.floor(dmg*0.8); }
+                applyDamage(defender, dmg, false); log(`🕊️ ريشة مسمومة: ${Math.round(dmg)} ضرر`); shakeTarget(defender.id);
+            }
+            finishTurn(); return;
+        } else if (action === 'HEAL') {
+            if (attacker.healCharges <= 0) { log("❌ لا شحنات"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.healCharges--;
+            if (attacker.purity >= 4) {
+                attacker.hp = Math.min(attacker.maxHp, attacker.hp + 400);
+                ['dot','bleed','gas','tsukuyomi','fade','noParry','ribbon','inkMark','stun','hallucination','defenseShatter','signalCut','healBan'].forEach(k => attacker[k] = 0);
+                log(`🌸 نعمة النقاء: +400 صحة وتطهير كامل`);
+            } else {
+                attacker.hp = Math.min(attacker.maxHp, attacker.hp + 250);
+                log(`🌸 نعمة النسيم: +250 صحة`);
+            }
+            if (defender.toxinStacks > 0) {
+                attacker.hp = Math.min(attacker.maxHp, attacker.hp + defender.toxinStacks * 30);
+                defender.toxinStacks = 0;
+                log(`🌸 امتصاص السم: +${defender.toxinStacks * 30} صحة`);
+            }
+            attacker.en = Math.min(100, attacker.en + 15);
+            finishTurn(); return;
+        } else if (action === 'SKILL') {
+            if (attacker.en < 30) { log("❌ طاقة غير كافية"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en -= 30;
+            if (attacker.purity >= 2) defender.en = Math.max(0, defender.en - 10);
+            applyDamage(defender, 170);
+            if (attacker.purity >= 4) {
+                log(`🌪️ زوي تبدل مواقعها مع الخصم!`);
+            }
+            defender.toxinStacks = (defender.toxinStacks || 0) + (attacker.purity >= 5 ? 2 : 1);
+            if (defender.toxinStacks >= 3) {
+                defender.toxinExploded = true;
+                defender.stun = 1;
+                defender.toxinStacks = 0;
+                log(`💚 انفجار السم!`);
+            }
+            attacker.purity = Math.min(6, attacker.purity + 2);
+            log(`🌪️ إعصار التبعثر: نقاء +2`);
+            shakeTarget(defender.id);
+            finishTurn(); return;
+        } else if (action === 'ULT') {
+            if (attacker.ultBan > 0 || attacker.en < 100 || attacker.purity < 3) { log("❌ لا يمكن استخدام الألتمت"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en = 0;
+            attacker.toxicSkyActive = true;
+            attacker.toxicSkyTurns = 3;
+            attacker.freeSwapAvailable = true;
+            await playCinematic("« سماء مسمومة! »", "ZOE_ULT");
+            log(`☣️ سماء مسمومة! العلاج ممنوع على الجميع لمدة 3 أدوار`);
+            finishTurn(); return;
+        }
+    }
+
+    // ==================== هيرومي هيغوروما ====================
+    if(attacker.char === 'هيرومي هيغوروما') {
+        if (attacker.executionerMode && action === 'NORMAL') {
+            let dmg = 1500;
+            attacker.en = Math.min(100, attacker.en + 30);
+            defender.en = Math.max(0, defender.en - 30);
+            applyDamage(defender, dmg, true);
+            log(`💀 حكم الإعدام! ${dmg} ضرر حقيقي يخترق الدروع.`);
+            finishTurn(); return;
+        }
+        if (action === 'NORMAL') {
+            attacker.evidence = Math.min(5, attacker.evidence + 2);
+            attacker.en = Math.min(100, attacker.en + 20);
+            log(`🧾 استجواب: شاهدتان (المجموع ${attacker.evidence}/5)`);
+            finishTurn(); return;
+        } else if (action === 'SKILL') {
+            if (attacker.en < 40) { log("❌ طاقة غير كافية"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en -= 40;
+            defender.stun = 1;
+            defender.en = Math.max(0, defender.en - 30);
+            attacker.en = Math.min(100, attacker.en + 30);
+            attacker.evidence = Math.min(5, attacker.evidence + 2);
+            log(`⚖️ اعتراض قضائي! الخصم مصعوق، +2 شواهد (${attacker.evidence}/5)`);
+            finishTurn(); return;
+        } else if (action === 'HEAL') {
+            if (attacker.healCharges <= 0) { log("❌ لا شحنات"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.healCharges--;
+            let heal = 500 + (defender.evidence >= 3 ? 200 : 0);
+            attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+            attacker.en = Math.min(100, attacker.en + 25);
+            ['dot','bleed','gas','tsukuyomi','fade','noParry','ribbon','inkMark','stun','hallucination','defenseShatter','signalCut','healBan'].forEach(k=> attacker[k]=0);
+            log(`🛡️ حصانة قضائية: +${heal} صحة وتطهير`);
+            finishTurn(); return;
+        } else if (action === 'ULT') {
+            if (attacker.ultBan>0 || attacker.en<100) { log("❌ لا يمكن استخدام الألتمت"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en = 0;
+            await playCinematic("« توسيع المجال: نطاق القضاء »", "HIGORUMA_ULT");
+            triggerTrial(attacker, defender);
+            log(`🏛️ نطاق القضاء! المحاكمة تبدأ.`);
+            updateUI();
+            finishTurn();
+            return;
+        }
+    }
+
+    // ==================== أوريون (نسخة متوازنة) ====================
+    if(attacker.char === 'أوريون') {
+        const drawCard = () => {
+            const r = Math.random();
+            if (r < 0.33) return 'STAR';
+            if (r < 0.66) return 'TEAR';
+            return 'BOLT';
+        };
+        const applyCard = (card) => {
+            let msg = '';
+            if (card === 'STAR') {
+                let dmg = 100;
+                applyDamage(defender, dmg, true);
+                msg = `🌟 النجمة: ضرر حقيقي 100!`;
+            } else if (card === 'TEAR') {
+                let heal = attacker.madness >= 3 ? 300 : 150;
+                attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+                msg = `💧 الدمعة: شفاء ${heal} HP!`;
+            } else if (card === 'BOLT') {
+                let selfDmg = 80;
+                let shieldAmt = attacker.madness >= 3 ? 400 : 200;
+                applyDamage(attacker, selfDmg, true);
+                addShield(attacker, shieldAmt);
+                msg = `⚡ الصاعقة: ضرر ذاتي 80 ودرع ${shieldAmt}!`;
+            }
+            return msg;
+        };
+
+        if(action === 'NORMAL') {
+            // اقرأ الطالع
+            attacker.en = Math.min(100, attacker.en + 20);
+            const card = drawCard();
+            const msg = applyCard(card);
+            log(`🔮 أوريون يقرأ الطالع... ${msg}`);
+            attacker.madness = Math.min(5, attacker.madness + 1);
+            updateUI();
+            finishTurn();
+            return;
+        } else if(action === 'SKILL') {
+            // الرؤيا المزدوجة
+            const cost = gameState.gate === 'VOID' ? 45 : 35;
+            if (attacker.en < cost) { log("❌ طاقة غير كافية"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en -= cost;
+            const card1 = drawCard();
+            const card2 = drawCard();
+            if (card1 === card2) {
+                // رؤيا عظمى
+                if (card1 === 'STAR') {
+                    applyDamage(defender, 200, true);
+                    log(`🌟🌟 رؤيا عظمى! ضرر 200 حقيقي`);
+                } else if (card1 === 'TEAR') {
+                    attacker.hp = Math.min(attacker.maxHp, attacker.hp + 600);
+                    let removed = 0;
+                    ['dot','bleed','gas','stun','hallucination','fade','healBan'].forEach(k => {
+                        if(attacker[k] > 0 && removed < 3) { attacker[k] = 0; removed++; }
+                    });
+                    log(`💧💧 رؤيا عظمى! شفاء 600 HP وإزالة ${removed} تأثيرات`);
+                } else if (card1 === 'BOLT') {
+                    applyDamage(attacker, 150, true);
+                    attacker.en = Math.min(100, attacker.en + 60);
+                    addShield(attacker, 350);
+                    log(`⚡⚡ رؤيا عظمى! ضرر ذاتي 150 وطاقة +60 ودرع 350`);
+                }
+            } else {
+                applyCard(card1);
+                applyCard(card2);
+                log(`🔮 الرؤيا المزدوجة: بطاقتان مختلفتان`);
+            }
+            attacker.madness = Math.min(5, attacker.madness + 1);
+            updateUI();
+            finishTurn();
+            return;
+        } else if(action === 'ULT') {
+            // الانفجار الكبير المتوازن
+            if (attacker.madness < 5) { log("❌ الهالة لم تصل للحد الأقصى (تحتاج 5)"); gameState.isInputLocked=false; updateUI(); return; }
+            if (attacker.en < 100 || attacker.ultBan > 0) { log("❌ لا يمكن استخدام الألتمت"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.en = 0;
+            // تضحية + ضرر للخصم
+            let dmgToEnemy = Math.floor(defender.maxHp * 0.3);
+            let dmgToSelf = Math.floor(attacker.maxHp * 0.15);
+            applyDamage(defender, dmgToEnemy, true);
+            applyDamage(attacker, dmgToSelf, true);
+            // مسح التأثيرات السلبية فقط (ما عدا الهالة)
+            ['dot','bleed','gas','tsukuyomi','fade','noParry','ribbon','inkMark','stun','hallucination','defenseShatter','signalCut','healBan'].forEach(k => { attacker[k] = 0; defender[k] = 0; });
+            // إزالة الدروع
+            defender.shield = 0; attacker.shield = 0;
+            // الهالة تعود 0
+            attacker.madness = 0;
+            // منع ألتمت الخصم لدور واحد فقط
+            defender.ultBan = Math.max(defender.ultBan, 1);
+            // لا درع ولا بطاقات مجانية
+            log(`🔮 الانفجار الكبير! الخصم يخسر ${dmgToEnemy} ضرر حقيقي. هالة أوريون تعود للصفر.`);
+            updateUI();
+            finishTurn();
+            return;
+        } else if(action === 'HEAL') {
+            if(attacker.healCharges <= 0) { log("❌ لا شحنات"); gameState.isInputLocked=false; updateUI(); return; }
+            attacker.healCharges--;
+            attacker.madness = Math.max(0, attacker.madness - 1);
+            attacker.hp = Math.min(attacker.maxHp, attacker.hp + 350);
+            attacker.en = Math.min(100, attacker.en + 20);
+            log(`💤 راحة العرّاف: +350 HP وانخفضت الهالة إلى ${attacker.madness}`);
+            finishTurn();
+            return;
+        }
+    }
+
+    // ==================== باقي الشخصيات (الأصلي) ====================
+    if(action=='SKILL' && defender.char=='يوتا أوكوتسو') { defender.en=Math.min(100,defender.en+15); log(`💍 ثقة ريكا! +15 طاقة`); }
+    if(action=='HEAL' && attacker.healBan>0) { log(`🚫 منع العلاج!`); gameState.isInputLocked=false; updateUI(); return; }
+
+    let damage=0, ignoreShields=false, energyCost = gameState.gate=='VOID'?50:40;
+
+    if(action=='NORMAL') {
+        let energyGain = (['كرومي (TV Version)','سبايدر مان','كات ناب','مادارا أوتشيها','يوتا أوكوتسو','ناروتو أوزوماكي'].includes(attacker.char)) ? 25 : 20;
+        if(attacker.char=='ناروتو أوزوماكي' && attacker.hp/attacker.maxHp<=0.3) { energyGain=Math.floor(energyGain*1.5); log(`🦊 عزيمة ناروتو!`); }
+        if(attacker.char=='يوتا أوكوتسو') {
+            if(attacker.yutaUltMode>0) { damage=250; energyGain=25; ignoreShields=true; log(`💥 تحطيم ريكا!`); }
+            else { damage=150; energyGain=25; if(Math.random()<0.20){ defender.noParry=(defender.noParry||0)+1; log(`🌀 تشويش!`); } else { log(`🗡️ هجوم الكاتانا`); } }
+        } else if(attacker.char=='ناروتو أوزوماكي') { damage=140; if(attacker.narutoDmgBuff){ damage*=1.1; attacker.narutoDmgBuff=false; } addNarutoTail(attacker); log(`👊 لكمة النينجا`); }
+        else if(attacker.char=='ماي ميلودي') { damage=150; energyGain=20; defender.roseMarks=(defender.roseMarks||0)+1; if(defender.roseMarks>=3){ defender.healBan=1; defender.roseMarks=0; log(`🌹 صدمة الوردة`); } else { log(`☂️ مظلة الورود (${defender.roseMarks}/3)`); } }
+        else if(attacker.char=='سول جودمان') { damage=150; attacker.objection=Math.min(10,(attacker.objection||0)+1); log(`⚖️ اعتراض ${attacker.objection*10}%`); }
+        else if(attacker.char=='هيلو كيتي') { damage=140; defender.ribbon=Math.min(3,(defender.ribbon||0)+1); log(`🎀 شريط ${defender.ribbon}/3`); }
+        else if(attacker.char=='كرومي (TV Version)') { damage=150; if(Math.random()<0.15){ defender.signalCut=1; log(`⚡ إشارة مقطوعة`); } if(attacker.kuromiChannel&&attacker.kuromiChannel.type=='HORROR') defender.en=Math.max(0,defender.en-15); }
+        else if(attacker.char=='سبايدر مان') { damage=150; defender.inkMark=(defender.inkMark||0)+1; if(defender.inkMark>=3){ damage+=100; defender.inkMark=0; defender.noParry=1; log(`🖋️ انفجار الحبر`); } }
+        else if(attacker.char=='كات ناب') { damage=130; if(defender.gas>=4){ defender.bleed=2; defender.gas=0; log(`🩸 مخالب الأرق`); } else { defender.gas++; } }
+        else if(attacker.char=='دكتور سترينج') { damage=160; attacker.mana=Math.min(100,attacker.mana+25); if(attacker.mana>=100){ ignoreShields=true; log(`✨ خناجر سبيلي`); } }
+        else if(attacker.char=='مادارا أوتشيها') { if(attacker.limboBuff>0){ damage=280; attacker.limboBuff=0; } else { damage=150; } }
+        else { damage=150; }
+
+        attacker.en=Math.min(100,attacker.en+energyGain);
+        if(attacker.yutaDmgBuff){ damage*=1.3; attacker.yutaDmgBuff=false; }
+        if(attacker.signalCut>0){ damage*=0.5; attacker.signalCut=0; }
+        if(attacker.fade>0){ damage*=0.7; }
+        if(attacker.kuromiChannel&&attacker.kuromiChannel.type=='ACTION') damage*=1.25;
+        if(attacker.spiderPanel&&attacker.spiderPanel.type=='ACTION') ignoreShields=true;
+
+        const atkUI=document.getElementById(`p${player}-ui`); atkUI.classList.add('anim-normal-atk'); setTimeout(()=>atkUI.classList.remove('anim-normal-atk'),300);
+
+        let objectionTriggered = await checkObjection(defender,attacker);
+        if(!objectionTriggered) {
+            if((defender.noParry||0)>0) { log(`🚫 ${defender.name} لا يستطيع التصدي!`); await new Promise(r=>setTimeout(r,800)); }
+            else {
+                incrementParryTotal(defender); gameState.parryWindow=true; gameState.parrySuccess=false; gameState.isInputLocked=true;
+                document.getElementById('parry-ui').style.visibility='visible'; updateUI();
+                log(`⚔️ هجوم قادم!`); await new Promise(r=>setTimeout(r,attacker.char=='مادارا أوتشيها'?500:1500));
+                document.getElementById('parry-ui').style.visibility='hidden'; gameState.parryWindow=false; updateUI();
+                if(gameState.parrySuccess && !defender.noParry) { damage*=0.8; log(`🛡️ تصدي ناجح!`); }
+                else if(!gameState.parrySuccess && attacker.char=='مادارا أوتشيها') { let stolen=Math.min(10,defender.en); defender.en-=stolen; attacker.en=Math.min(100,attacker.en+stolen); log(`👁️ بصيرة الشارينغان! +${stolen} طاقة`); }
+            }
+            let finalDmg=gameState.gate=='VOID'?damage*1.3:damage;
+            let actualInflicted=applyDamage(defender,finalDmg,ignoreShields);
+            if(actualInflicted>0){ log(`💥 تلقى ${defender.name} ${Math.round(actualInflicted)} ضرر`); shakeTarget(defender.id); }
+            if(attacker.char=='إيتاتشي أوتشيها'){ defender.dot=3; log(`🔥 الأماتيراسو`); }
+        }
+        finishTurn();
+    } else if(action=='HEAL') {
+        if(attacker.healCharges<=0){ log(`❌ لا شحنات`); gameState.isInputLocked=false; updateUI(); return; }
+        attacker.healCharges--; attacker.en=Math.min(100,attacker.en+15);
+        if(attacker.char=='ناروتو أوزوماكي'){ attacker.hp=Math.min(attacker.maxHp,attacker.hp+400); addNarutoTail(attacker); log(`💚 تشاكروا الكيوبي! +400 HP`); }
+        else if(attacker.char=='ماي ميلودي'){ attacker.hp=Math.min(attacker.maxHp,attacker.hp+500); attacker.dot=0; attacker.bleed=0; log(`🍰 كعكة الفراولة`); }
+        else if(attacker.char=='يوتا أوكوتسو'){ attacker.hp=Math.min(attacker.maxHp,attacker.hp+450); ['dot','bleed','gas','tsukuyomi','signalCut','fade','noParry','ribbon','inkMark','stun','hallucination','defenseShatter'].forEach(k=>attacker[k]=0); log(`✨ تقنية اللعنة المعكوسة`); }
+        else if(attacker.char=='إيتاتشي أوتشيها'){
+            if(defender.dot > 0) {
+                let healAmount = 550; attacker.hp = Math.min(attacker.maxHp, attacker.hp + healAmount);
+                ['dot','bleed','gas','tsukuyomi','fade','noParry','ribbon','inkMark','stun','hallucination','defenseShatter','signalCut','healBan'].forEach(k=> attacker[k]=0);
+                defender.dot = 0; log(`🦅 وليمة الغربان: +${healAmount} صحة وتطهير كامل، وأطفأ أماتيراسو الخصم`);
+            } else {
+                let healAmount = 400; attacker.hp = Math.min(attacker.maxHp, attacker.hp + healAmount);
+                const debuffs = ['dot','bleed','gas','tsukuyomi','fade','noParry','ribbon','inkMark','stun','hallucination','defenseShatter','signalCut','healBan'];
+                let removed = false; for(let d of debuffs) { if(attacker[d] > 0) { attacker[d] = 0; removed = true; break; } }
+                log(`🦅 وليمة الغربان: +${healAmount} صحة${removed ? ' وأزال تأثيراً سلبياً' : ''}`);
+            }
+        }
+        else if(attacker.char=='سول جودمان'){ applyDamage(attacker,50,true); attacker.insuranceFraud=2; log(`📄 احتيال تأمين`); }
+        else if(attacker.char=='سونق جينوو'){
+            if(attacker.summon) { let healAmt = 500; attacker.hp = Math.min(attacker.maxHp, attacker.hp + healAmt); ['dot','bleed','gas','tsukuyomi','fade','noParry','ribbon','inkMark','stun','hallucination','defenseShatter','signalCut','healBan'].forEach(k=> attacker[k]=0); if(attacker.summon.name === 'مدرع' || attacker.summon.name === 'جنرال') { addShield(attacker, 150); log(`🗡️ هيبة الحاكم: +${healAmt} صحة، تطهير كامل، ودرع 150`); } else { log(`🗡️ هيبة الحاكم: +${healAmt} صحة وتطهير كامل`); } attacker.summon = null; }
+            else { let healAmt = 300; attacker.hp = Math.min(attacker.maxHp, attacker.hp + healAmt); attacker.en = Math.min(100, attacker.en + 20); log(`🗡️ استرداد بدون ظل: +${healAmt} صحة و +20 طاقة`); }
+        }
+        else if(attacker.char=='هيلو كيتي'){ let r=Math.random(); if(r<0.33){ attacker.hp=Math.min(attacker.maxHp,attacker.hp+500); log(`🎁 +500 HP`); } else if(r<0.66){ addShield(attacker,300); log(`🎁 درع 300`); } else { applyDamage(defender,200); log(`🎁 صندوق مقلب`); } }
+        else if(attacker.char=='كرومي (TV Version)'){ attacker.stun=1; let healAmt=countStatusEffects()*200; attacker.hp=Math.min(attacker.maxHp,attacker.hp+healAmt); log(`🖤 سكنت كرومي واستعادت ${healAmt} HP`); }
+        else if(attacker.char=='سبايدر مان'){ attacker.spiderHeal=5; log(`🕸️ بدأ ترميم`); }
+        else if(attacker.char=='كات ناب'){ attacker.stun=1; attacker.catnapSleep=1; log(`💤 نوم عميق`); }
+        else if(attacker.char=='دكتور سترينج'){ attacker.hp=Math.min(attacker.maxHp,attacker.hp+400); attacker.dormammuRevive=1; log(`🧿 صفقة دورمامو`); }
+        else if(attacker.char=='مادارا أوتشيها'){ attacker.hp=Math.min(attacker.maxHp,attacker.hp+300); defender.noParry=2; log(`🌑 وهم متقدم`); }
+        else { attacker.hp=Math.min(attacker.maxHp,attacker.hp+300); log(`💚 علاج`); }
+        finishTurn();
+    } else if(action=='SKILL') {
+        if(attacker.char=='دكتور سترينج'){ if(attacker.mana<50){ log("❌ مانا غير كافية"); gameState.isInputLocked=false; updateUI(); return; } }
+        else { if(attacker.en<energyCost){ log("❌ طاقة غير كافية"); gameState.isInputLocked=false; updateUI(); return; } }
+        if(defender.spiderPanel&&defender.spiderPanel.type=='MYSTERY'&&Math.random()<0.3){ log(`🌑 تشوش المهارة`); if(attacker.char=='دكتور سترينج')attacker.mana-=50; else attacker.en-=energyCost; finishTurn(); return; }
+
+        if(attacker.char=='ناروتو أوزوماكي'){ attacker.en-=energyCost; if(attacker.tails>=7){ applyDamage(defender,350); defender.noParry=1; log(`☢️ قنبلة البيجو`); } else { applyDamage(defender,220); defender.en=Math.max(0,defender.en-10); log(`🌀 راسينغان`); } shakeTarget(defender.id); finishTurn(); return; }
+        else if(attacker.char=='ماي ميلودي'){ attacker.en-=energyCost; addShield(attacker,450); attacker.melodyDmgReduction=Math.min(2,attacker.melodyDmgReduction+2); if(defender.roseMarks>0){ defender.stun=1; log(`🌸 غابة الأزهار وتجميد`); } else { log(`🌸 غابة الأزهار`); } finishTurn(); return; }
+        else if(attacker.char=='يوتا أوكوتسو'){ attacker.en-=energyCost; if(attacker.yutaUltMode>0){ let dmg=attacker.yutaDmgBuff?200*1.3:200; attacker.yutaDmgBuff=false; applyDamage(defender,dmg); defender.stun=1; log(`📢 انفجر`); shakeTarget(defender.id); } else { addShield(attacker,400); attacker.yutaDmgBuff=true; log(`💍 ظهور ريكا`); } finishTurn(); return; }
+        else if(attacker.char=='سول جودمان'){ attacker.en-=energyCost; gameState.currentAttacker=attacker; gameState.currentDefender=defender; document.getElementById('contract-modal').style.display='flex'; return; }
+        else if(attacker.char=='دكتور سترينج'){ gameState.currentAttacker=attacker; gameState.currentDefender=defender; document.getElementById('strange-modal').style.display='flex'; return; }
+        else if(attacker.char=='كات ناب'){ attacker.en-=energyCost; if(defender.gas>=4){ defender.gas=0; defender.stun=1; log(`☁️ سحابة كثيفة`); } else { applyDamage(defender,180); defender.healBan=2; log(`☁️ سحابة تخدير`); shakeTarget(defender.id); } finishTurn(); return; }
+        else if(attacker.char=='سونق جينوو'){ attacker.en-=energyCost; const shadows=[{name:'جندي',val:40},{name:'قائد',val:80},{name:'مدرع',val:100,type:'shield'},{name:'طبيب',val:120,type:'heal'},{name:'جنرال',val:150}]; let r=shadows[Math.floor(Math.random()*5)]; if(!r.type)r.type='dmg'; r.desc=r.type=='dmg'?`+${r.val} ضرر`:r.type=='heal'?`+${r.val} علاج`:`${r.val} درع`; attacker.summon=r; log(`🌑 استدعى ظل [${r.name}]`); finishTurn(); return; }
+        else if(attacker.char=='إيتاتشي أوتشيها'){ attacker.en-=energyCost; defender.tsukuyomi=2; log(`👁️ تسوكيومي`); finishTurn(); return; }
+        else if(attacker.char=='هيلو كيتي'){ attacker.en-=energyCost; let d=180, r=defender.ribbon||0; if(r>=1)d*=1.2; if(r>=2)defender.en=Math.max(0,defender.en-20); if(r>=3)defender.noParry=3; defender.ribbon=0; let obj=await checkObjection(defender,attacker); if(!obj){ applyDamage(defender,gameState.gate=='VOID'?d*1.3:d); log(`🎁 انفجار الهدية`); shakeTarget(defender.id); } finishTurn(); return; }
+        else if(attacker.char=='كرومي (TV Version)'){ attacker.en-=energyCost; const c=[{type:'HORROR',icon:'👻'},{type:'COOKING',icon:'🍳'},{type:'ACTION',icon:'🔥'}]; let s=c[Math.floor(Math.random()*3)]; attacker.kuromiChannel={type:s.type,icon:s.icon,duration:4}; log(`🎮 تبديل إلى ${s.icon}`); finishTurn(); return; }
+        else if(attacker.char=='سبايدر مان'){ attacker.en-=energyCost; const p=[{type:'ACTION',icon:'👊'},{type:'MYSTERY',icon:'🌑'},{type:'SPEED',icon:'💨'}]; let s=p[Math.floor(Math.random()*3)]; attacker.spiderPanel={type:s.type,icon:s.icon,duration:2}; log(`🖼️ سجن الإطار ${s.icon}`); finishTurn(); return; }
+        else if(attacker.char=='مادارا أوتشيها'){ attacker.en-=energyCost; addShield(attacker,250); attacker.limboBuff=1; log(`👤 نسخة ليمبو`); finishTurn(); return; }
+    } else if(action=='ULT') {
+        if(attacker.ultBan>0){ log("🚫 ممنوع من الألتمت"); gameState.isInputLocked=false; updateUI(); return; }
+        if(attacker.en<100){ log("❌ طاقة غير كافية (100)"); gameState.isInputLocked=false; updateUI(); return; }
+        attacker.en=0; let damage=700, skipDamageCalc=false;
+
+        if(attacker.char=='ناروتو أوزوماكي'){ if(attacker.tails>=9){ await playCinematic("« BARYON MODE »","NARUTO_ULT"); damage=900; ignoreShields=true; attacker.tails=0; log(`🦊🔥 طور باريون`); } else { await playCinematic("« سراب النينجا »","LASER"); damage=650; attacker.hp=Math.min(attacker.maxHp,attacker.hp+200); log(`💨 سراب النينجا`); } }
+        else if(attacker.char=='ماي ميلودي'){ await playCinematic("« My Melody's Sweet Dream »","MELODY_ULT"); damage=600; let debuffs=['stun','ultBan','dot','tsukuyomi','noParry','healBan','fade','bleed','gas','hallucination','defenseShatter','signalCut']; let transferred=0; debuffs.forEach(d=>{ if(attacker[d]>0){ defender[d]=(defender[d]||0)+attacker[d]; attacker[d]=0; transferred++; } }); log(`🎀 سمفونية الأحلام`); }
+        else if(attacker.char=='يوتا أوكوتسو'){ await playCinematic("« بوابة الذكريات »","YUTA_ULT"); damage=750+(attacker.shield*0.5); attacker.shield=0; attacker.yutaUltMode=3; if(attacker.yutaDmgBuff){ damage*=1.3; attacker.yutaDmgBuff=false; } log(`💖 شعاع الحب الصافي`); }
+        else if(attacker.char=='كات ناب'){ await playCinematic(null,"CATNAP"); damage=600; defender.hallucination=4; log(`🐈‍⬛ كوابيس`); }
+        else if(attacker.char=='دكتور سترينج'){ await playCinematic("« دورمامو.. لقد أتيت لأساوم »","STRANGE_ULT"); attacker.timeSave={duration:3,hp:attacker.hp,mana:attacker.mana}; log(`🧿 حفظ الزمن`); finishTurn(); return; }
+        else if(attacker.char=='سول جودمان'){ await playCinematic("« ليزر فتاك »","LASER"); }
+        else if(attacker.char=='سونق جينوو'){ await playCinematic("« أنــــا النـــظـــام »","SLASH"); }
+        else if(attacker.char=='إيتاتشي أوتشيها'){ await playCinematic("« إيزانامي... »","IZANAMI"); defender.en=0; addShield(attacker,damage*0.25); log(`⚔️ سيف التوتسوكا`); }
+        else if(attacker.char=='هيلو كيتي'){ await playCinematic("« الجميع سيعيش بسلام »","KAWAII"); damage=650; addShield(attacker,damage*0.5); log(`🎀 عالم الصداقة`); }
+        else if(attacker.char=='كرومي (TV Version)'){ await playCinematic("« SYSTEM REBOOT »","BLUESCREEN"); damage=600; let st=defender.en*0.3; defender.en-=st; damage+=st; defender.healBan=2; log(`💙 شاشة الموت`); }
+        else if(attacker.char=='سبايدر مان'){ await playCinematic("« لقد تم مسحك من القصة »","ERASER"); damage=700; let ws=defender.shield*0.5; defender.shield-=ws; damage+=ws; defender.fade=3; log(`🧼 مساحة المؤلف`); }
+        else if(attacker.char=='مادارا أوتشيها'){ await playCinematic("« وماذا ستفعل بشأن الثاني؟ »","METEOR"); skipDamageCalc=true; incrementParryTotal(defender); gameState.parryWindow=true; gameState.parrySuccess=false; gameState.isInputLocked=true; document.getElementById('parry-ui').style.visibility='visible'; updateUI(); log(`☄️ نيزك!`); await new Promise(r=>setTimeout(r,600)); document.getElementById('parry-ui').style.visibility='hidden'; gameState.parryWindow=false; updateUI(); if(gameState.parrySuccess){ damage=200; log(`🛡️ صمد`); } else { damage=700; defender.defenseShatter=1; } applyDamage(defender,damage); shakeTarget(defender.id); }
+
+        if(!skipDamageCalc){ let obj=await checkObjection(defender,attacker); if(!obj){ let finalDmg=gameState.gate=='VOID'?damage*1.3:damage; let actual=applyDamage(defender,finalDmg,ignoreShields); log(`☢️ ${defender.name} يتلقى ${Math.round(actual)} ضرر`); shakeTarget(defender.id); } }
+        finishTurn();
+    }
+}
+
+window.resolveContract = function(choice) {
+    document.getElementById('contract-modal').style.display='none';
+    let attacker=gameState.currentAttacker, defender=gameState.currentDefender;
+    if(choice=='TEAR'){ let p=defender.hp/3; applyDamage(defender,p); log(`🚨 تمزيق العقد`); shakeTarget(defender.id); }
+    else { let eff=[{m:`حرمان من الألت لدورين`,a:()=>defender.ultBan+=2},{m:`تجميد لدور`,a:()=>defender.stun+=1},{m:`سرقة طاقة`,a:()=>{attacker.en=Math.min(100,attacker.en+defender.en);defender.en=0}},{m:`امتصاص 400 HP`,a:()=>{applyDamage(defender,400);attacker.hp=Math.min(attacker.maxHp,attacker.hp+400)}}]; let e=eff[Math.floor(Math.random()*4)]; e.a(); log(`📝 وافق: ${e.m}`); }
+    updateUI(); finishTurn();
+}
+
+window.resolveStrange = function(choice) {
+    document.getElementById('strange-modal').style.display='none';
+    let attacker=gameState.currentAttacker, defender=gameState.currentDefender; attacker.mana-=50;
+    if(choice=='MIRROR'){ defender.stun=1; defender.en=Math.max(0,defender.en-20); attacker.en=Math.min(100,attacker.en+20); log(`🪞 بعد مرآتي`); }
+    else { applyDamage(defender,280); defender.en=Math.max(0,defender.en-40); log(`⚡ صواعق بالتاك`); shakeTarget(defender.id); }
+    updateUI(); finishTurn();
+}
+
+async function finishTurn() {
+    let p1=gameState.p1, p2=gameState.p2;
+    let currentP=gameState.turn===1?p1:p2, enemyP=gameState.turn===1?p2:p1;
+    enemyP.predictSuccessThisTurn = false;
+    if(currentP.summon) {
+        let s=currentP.summon;
+        if(s.type=='dmg'){ applyDamage(enemyP,s.val); log(`👻 الظل يسبب ${s.val} ضرر`); shakeTarget(enemyP.id); }
+        else if(s.type=='heal'){ currentP.hp=Math.min(currentP.maxHp,currentP.hp+s.val); log(`✨ الظل يعالج ${s.val} HP`); }
+        else if(s.type=='shield'){ addShield(currentP,s.val); log(`🛡️ الظل يمنح درع ${s.val}`); }
+        await new Promise(r=>setTimeout(r,600));
+    }
+
+    if (currentP.char === 'زوي' && currentP.toxicSkyActive) {
+        enemyP.hp -= 50; log(`☣️ السماء المسمومة تسبب 50 ضرر`);
+        if (enemyP.hp <= 0) enemyP.hp = 0;
+    }
+
+    if(gameState.gate=='HELL'){ applyDamage(p1,40); applyDamage(p2,40); }
+    else if(gameState.gate=='HEAL'){ enemyP.hp=Math.min(enemyP.maxHp,enemyP.hp+100); }
+
+    if(currentP.yutaUltMode>0){ currentP.yutaUltMode--; if(currentP.yutaUltMode===0) log(`💔 انتهى طور الارتباط الكامل`); }
+
+    [p1,p2].forEach(p=>{ if(p.hp<=0 && p.dormammuRevive>0){ p.hp=1; p.dormammuRevive=0; log(`🧿 صفقة دورمامو! ${p.name} يعود بـ 1 HP`); } });
+    if(p1.hp<=0 || p2.hp<=0){
+        p1.hp=Math.max(0,p1.hp); p2.hp=Math.max(0,p2.hp);
+        updateUI();
+        showStatsSummary();
+        return;
+    }
+
+    gameState.turnCounter++;
+    gameState.stats.turnsSurvived++;
+    gameState.turn = gameState.turn===1?2:1;
+    await checkTurnModifiers();
+    if(gameState.mode.startsWith('BOT') && gameState.turn===2) botTurn();
+}
+
+// ========== نافذة الإحصائيات وتحليل الفوز ==========
+function showStatsSummary() {
+    let p1=gameState.p1, p2=gameState.p2, s=gameState.stats;
+    let winner = p1.hp>0 ? p1.name : (p2.hp>0 ? p2.name : 'لا أحد');
+    let reason = '';
+    if (p1.hp>0) {
+        if (s.p1Dam > s.p2Dam) reason += 'اللاعب 1 تفوق في الضرر الصادر. ';
+        if (s.p1ParrySuccess > s.p2ParrySuccess) reason += 'اللاعب 1 نجح في التصدي أكثر. ';
+        if (s.p1Actions['HEAL'] > s.p2Actions['HEAL']) reason += 'اللاعب 1 استخدم علاجات أكثر بشكل فعال. ';
+        if (s.p1Dam > s.p2Dam * 1.2) reason += 'اللاعب 1 هاجم بقوة مضاعفة. ';
+        if (p1.hp > p2.maxHp * 0.5) reason += 'اللاعب 1 حافظ على صحته. ';
+        if (!reason) reason += 'اللاعب 1 استغل الفرص أفضل. ';
+    } else {
+        if (s.p2Dam > s.p1Dam) reason += 'اللاعب 2 تفوق في الضرر الصادر. ';
+        if (s.p2ParrySuccess > s.p1ParrySuccess) reason += 'اللاعب 2 نجح في التصدي أكثر. ';
+        if (s.p2Actions['HEAL'] > s.p1Actions['HEAL']) reason += 'اللاعب 2 استخدم علاجات أكثر بشكل فعال. ';
+        if (s.p2Dam > s.p1Dam * 1.2) reason += 'اللاعب 2 هاجم بقوة مضاعفة. ';
+        if (p2.hp > p1.maxHp * 0.5) reason += 'اللاعب 2 حافظ على صحته. ';
+        if (!reason) reason += 'اللاعب 2 استغل الفرص أفضل. ';
+    }
+
+    let statsHTML = `
+        <div class="modal-overlay" id="stats-modal" style="display:flex;">
+            <div class="contract-paper info-paper" style="width:700px;max-width:90%;">
+                <h2>📊 إحصائيات المعركة</h2>
+                <div style="display:flex;justify-content:space-around;flex-wrap:wrap;">
+                    <div><b>${p1.name}</b><br>الضرر الصادر: ${Math.round(s.p1Dam)}<br>الضرر المتلقى: ${Math.round(s.p1Taken)}<br>التصديات الناجحة: ${s.p1ParrySuccess}/${s.p1ParryTotal}<br>الألتمت: ${s.p1Actions['ULT']}<br>المهارات: ${s.p1Actions['SKILL']}<br>الهجمات: ${s.p1Actions['NORMAL']}<br>العلاجات: ${s.p1Actions['HEAL']}</div>
+                    <div><b>${p2.name}</b><br>الضرر الصادر: ${Math.round(s.p2Dam)}<br>الضرر المتلقى: ${Math.round(s.p2Taken)}<br>التصديات الناجحة: ${s.p2ParrySuccess}/${s.p2ParryTotal}<br>الألتمت: ${s.p2Actions['ULT']}<br>المهارات: ${s.p2Actions['SKILL']}<br>الهجمات: ${s.p2Actions['NORMAL']}<br>العلاجات: ${s.p2Actions['HEAL']}</div>
+                </div>
+                <hr>
+                <p><b>سبب الفوز:</b> ${winner} انتصر لأن ${reason}</p>
+                <p>عدد الأدوار الكلي: ${s.turnsSurvived}</p>
+                <button class="btn-agree btn-info-close" onclick="document.getElementById('stats-modal').remove()">حسناً</button>
+            </div>
+        </div>`;
+    document.body.insertAdjacentHTML('beforeend', statsHTML);
+}
+
+// ========== بوت خارق الذكاء ==========
+function smartBotAction(difficulty) {
+    const p = gameState.p2, enemy = gameState.p1;
+    const actions = ['NORMAL','SKILL','ULT','HEAL'];
+    const cost = gameState.gate=='VOID'?50:40;
+
+    function scoreAction(action) {
+        let score = 0;
+        if (action === 'NORMAL') {
+            let dmg = 150;
+            if (p.char === 'يوتا أوكوتسو') dmg = 150;
+            if (p.char === 'ناروتو أوزوماكي') dmg = 140;
+            if (p.char === 'مادارا أوتشيها') dmg = 150;
+            if (p.char === 'غوكو') dmg = 140;
+            if (p.char === 'غارو') dmg = 180;
+            let net = dmg - (enemy.shield/2);
+            score += net * 0.7;
+            score += (p.en + 20) * 0.1;
+        } else if (action === 'SKILL') {
+            if (p.en < cost) return -1000;
+            score += 200;
+            score += p.en * 0.2;
+        } else if (action === 'ULT') {
+            if (p.en < 100 || p.ultBan > 0) return -2000;
+            score += 500;
+            if (p.char === 'ناروتو أوزوماكي' && p.tails >= 9) score += 300;
+            if (p.char === 'غوكو' && !p.hasUsedSSJ1) score += 400;
+        } else if (action === 'HEAL') {
+            if (p.healCharges <= 0) return -500;
+            let healAmt = 350;
+            if (p.char === 'غوكو' && p.ssjMode > 0) healAmt = 600;
+            let effectiveHeal = Math.min(p.maxHp - p.hp, healAmt);
+            score += effectiveHeal * 1.5;
+            if (p.hp < p.maxHp * 0.4) score += 300;
+            if (p.dot > 0 || p.bleed > 0) score += 100;
+        }
+        return score;
+    }
+
+    let bestAction = 'NORMAL';
+    let bestScore = -9999;
+    actions.forEach(act => {
+        let sc = scoreAction(act);
+        if (sc > bestScore) { bestScore = sc; bestAction = act; }
+    });
+
+    if (difficulty === 'extreme') {
+        let finalBest = 'NORMAL'; let finalScore = -9999;
+        actions.forEach(botAct => {
+            let net = scoreAction(botAct) - (enemy.en >= 100 && enemy.ultBan <= 0 ? 500 : 200);
+            if (net > finalScore) { finalScore = net; finalBest = botAct; }
+        });
+        bestAction = finalBest;
+    }
+
+    return bestAction;
+}
+
+function botTurn() {
+    if(!gameState.mode.startsWith('BOT')||gameState.turn!==2) return;
+    const p=gameState.p2, enemy=gameState.p1;
+    const diff=gameState.mode.includes('EASY')?'easy':gameState.mode.includes('NORMAL')?'normal':gameState.mode.includes('HARD')?'hard':'extreme';
+    setTimeout(async()=>{
+        if(p.stun>0){ log(`🤖 البوت ${p.name} محروم.`); finishTurn(); return; }
+        let action;
+        if(diff==='easy'){
+            action = 'NORMAL';
+            if(p.healCharges>0 && p.hp<p.maxHp*0.4) action='HEAL';
+            else if(p.en>=100 && Math.random()<0.3) action='ULT';
+            else if(p.en>=40 && Math.random()<0.2) action='SKILL';
+        } else {
+            action = smartBotAction(diff);
+        }
+        if(p.tsukuyomi>0){ if(action=='SKILL') action='HEAL'; else if(action=='HEAL') action='SKILL'; }
+        window.triggerAction(2,action);
+    },600);
+}
+
+// ========== نهاية الدورة والمُعدِّلات ==========
+async function checkTurnModifiers() {
+    let nextPlayer=gameState.turn===1?gameState.p1:gameState.p2;
+    let enemyP=gameState.turn===1?gameState.p2:gameState.p1;
+
+    if (nextPlayer.char === 'أرين') {
+        nextPlayer.bloodRage = Math.min(100, nextPlayer.bloodRage + 3);
+        if (nextPlayer.frenzy) {
+            nextPlayer.hp = Math.max(0, nextPlayer.hp - 40);
+            if (nextPlayer.hp <= 0) nextPlayer.frenzy = false;
+        }
+        if (!nextPlayer.frenzy && (nextPlayer.bloodRage >= 100 || nextPlayer.hp / nextPlayer.maxHp <= 0.3)) {
+            nextPlayer.frenzy = true;
+            nextPlayer.hornLevel = Math.min(8, nextPlayer.hornLevel + 1);
+            addShield(nextPlayer, 280);
+            log(`🩸 دخل ${nextPlayer.name} في حالة الهياج! +1 قرن (${nextPlayer.hornLevel}) و +280 درع`);
+        }
+        if (nextPlayer.horn8Active) {
+            nextPlayer.horn8Turns--;
+            if (nextPlayer.horn8Turns <= 0) {
+                nextPlayer.horn8Active = false;
+                nextPlayer.hornLevel = 4;
+                nextPlayer.stun = 1;
+                log(`💀 انتهى التحول النهائي! أرين يتراجع للقرن 4`);
+            }
+        }
+        if (nextPlayer.hornLevel >= 6) nextPlayer.hp = Math.min(nextPlayer.maxHp, nextPlayer.hp + 80);
+        if (nextPlayer.hornLevel >= 1) nextPlayer.en = Math.min(100, nextPlayer.en + 5);
+    }
+
+    if (nextPlayer.char === 'زوي') {
+        nextPlayer.purity = Math.min(6, nextPlayer.purity + 1);
+        if (nextPlayer.toxicSkyActive) {
+            nextPlayer.toxicSkyTurns--;
+            if (nextPlayer.toxicSkyTurns <= 0) nextPlayer.toxicSkyActive = false;
+        }
+        if (enemyP.toxinStacks > 0) {
+            applyDamage(enemyP, enemyP.toxinStacks * 30);
+            enemyP.toxinExploded = false;
+        }
+    }
+
+    if(nextPlayer.debt>0){
+        if(nextPlayer.debtDoubleInterest){ nextPlayer.debt=Math.floor(nextPlayer.debt*1.2); nextPlayer.debtDoubleInterest=false; log(`📈 فائدة مضاعفة 20%`); }
+        else { nextPlayer.debt=Math.floor(nextPlayer.debt*1.1); }
+        if(nextPlayer.debt>nextPlayer.hp && nextPlayer.bankrupt===0){ nextPlayer.bankrupt=2; log(`🏦 إفلاس!`); }
+    }
+    if(nextPlayer.bankrupt>0){ nextPlayer.bankrupt--; if(nextPlayer.bankrupt>0) nextPlayer.ultBan=Math.max(nextPlayer.ultBan,1); }
+    if(nextPlayer.char=='غوكو' && nextPlayer.ssjMode>0) { nextPlayer.ssjTurns--; if(nextPlayer.ssjTurns<=0) { log(`💨 انتهى طور سوبر سيان ${nextPlayer.ssjMode}`); nextPlayer.ssjMode=0; } }
+    if(nextPlayer.char=='غارو' && nextPlayer.comboCount>0) { if(gameState.turnCounter - nextPlayer.lastComboUpdateTurn >= 2) { nextPlayer.comboCount = Math.max(0, nextPlayer.comboCount-1); log(`🐺 تراجع تركيز غارو! الكومبو: ${nextPlayer.comboCount}`); } }
+    if(nextPlayer.char=='كاتا كوري' && nextPlayer.v2Turns>0) { nextPlayer.v2Turns--; if(nextPlayer.v2Turns <= 0) { nextPlayer.predictCounter = 0; log(`🍩 انتهت حالة الغريزة المطلقة`); } }
+    if(nextPlayer.forcedAction && nextPlayer.forcedActionTurns>0) { nextPlayer.forcedActionTurns--; if(nextPlayer.forcedActionTurns <= 0) { nextPlayer.forcedAction = null; nextPlayer.forcedActionPenalty = null; } }
+
+    if(enemyP.char=='كات ناب'&&Math.random()<0.05){ log(`⚠️ تسريب غاز`); applyDamage(nextPlayer,60); nextPlayer.en=Math.max(0,nextPlayer.en-10); enemyP.en=Math.min(100,enemyP.en+10); nextPlayer.gas=Math.min(4,(nextPlayer.gas||0)+1); shakeTarget(nextPlayer.id); await new Promise(r=>setTimeout(r,800)); }
+    if(nextPlayer.timeSave){ nextPlayer.timeSave.duration--; if(nextPlayer.timeSave.duration<=0){ await playCinematic(null,"REWIND"); nextPlayer.hp=nextPlayer.timeSave.hp; nextPlayer.mana=nextPlayer.timeSave.mana; nextPlayer.timeSave=null; log(`⏳ عاد سترينج`); } }
+    if(nextPlayer.spiderHeal>0){ nextPlayer.hp=Math.min(nextPlayer.maxHp,nextPlayer.hp+100); nextPlayer.spiderHeal--; }
+    if(nextPlayer.insuranceFraud>0){ nextPlayer.insuranceFraud--; if(nextPlayer.insuranceFraud===0){ nextPlayer.hp=Math.min(nextPlayer.maxHp,nextPlayer.hp+500); log(`💰 تعويض التأمين: +500 صحة`); } }
+    if(nextPlayer.catnapSleep>0&&nextPlayer.stun===0){ nextPlayer.hp=Math.min(nextPlayer.maxHp,nextPlayer.hp+500); addShield(nextPlayer,300); nextPlayer.catnapSleep=0; log(`🐈‍⬛ استيقظ كات ناب`); }
+
+    if(nextPlayer.ultBan>0) nextPlayer.ultBan--;
+    if(nextPlayer.tsukuyomi>0) nextPlayer.tsukuyomi--;
+    if(nextPlayer.noParry>0) nextPlayer.noParry--;
+    if(nextPlayer.healBan>0) nextPlayer.healBan--;
+    if(nextPlayer.fade>0) nextPlayer.fade--;
+    if(nextPlayer.hallucination>0) nextPlayer.hallucination--;
+    if(nextPlayer.kuromiChannel){ if(nextPlayer.kuromiChannel.type=='COOKING'){ nextPlayer.hp=Math.min(nextPlayer.maxHp,nextPlayer.hp+120); } nextPlayer.kuromiChannel.duration--; if(nextPlayer.kuromiChannel.duration<=0) nextPlayer.kuromiChannel=null; }
+    if(nextPlayer.spiderPanel){ if(nextPlayer.spiderPanel.type=='SPEED'){ addShield(nextPlayer,150); } nextPlayer.spiderPanel.duration--; if(nextPlayer.spiderPanel.duration<=0) nextPlayer.spiderPanel=null; }
+    if(nextPlayer.dot>0){ applyDamage(nextPlayer,80); nextPlayer.dot--; log(`🔥 الأماتيراسو`); shakeTarget(nextPlayer.id); }
+    if(nextPlayer.bleed>0){ applyDamage(nextPlayer,30); nextPlayer.bleed--; log(`🩸 نزيف`); shakeTarget(nextPlayer.id); }
+
+    nextPlayer.lastTurnDmgTaken = 0;
+    enemyP.lastTurnDmgDealt = 0;
+
+    [gameState.p1,gameState.p2].forEach(p=>{ if(p.hp<=0&&p.dormammuRevive>0){ p.hp=1; p.dormammuRevive=0; log(`🧿 دورمامو ينقذ ${p.name}`); } });
+    if(nextPlayer.hp<=0){ nextPlayer.hp=0; updateUI(); showStatsSummary(); return; }
+
+    updateUI();
+    if(nextPlayer.stun>0){ nextPlayer.stun--; log(`❄️ دور ${nextPlayer.name} ضائع`); updateUI(); gameState.isInputLocked=true; await new Promise(r=>setTimeout(r,1500)); finishTurn(); return; }
+
+    if (gameState.trialActive && !gameState.trialInitiator.executionerMode) {
+        gameState.isInputLocked = false;
+        updateUI();
+        log(`--- المحاكمة: دور ${gameState.trialTurnCount+1}/6 ---`);
+    } else {
+        gameState.isInputLocked = false;
+        updateUI();
+        log(`--- دور <span style="color:${gameState.turn===1?'var(--p1-color)':'var(--p2-color)'}">${nextPlayer.name}</span> ---`);
+    }
+}
+
+document.addEventListener('keydown',(e)=>{
+    if(!document.getElementById('battle-screen').classList.contains('active')) return;
+    const key=e.key.toUpperCase();
+    if(gameState.parryWindow){
+        if(gameState.turn===1&&key=='5') window.triggerParry(2);
+        if(gameState.turn===2&&key=='Z') window.triggerParry(1);
+        return;
+    }
+    if(gameState.turn===1){
+        if(key=='A')window.triggerAction(1,'NORMAL');
+        if(key=='S')window.triggerAction(1,'SKILL');
+        if(key=='D')window.triggerAction(1,'ULT');
+        if(key=='W')window.triggerAction(1,'HEAL');
+        if(key=='Q')window.openPrediction(1);
+        if(key=='E')window.openGeass(1);
+    }
+    if(gameState.turn===2&&!gameState.mode.startsWith('BOT')){
+        if(key=='1')window.triggerAction(2,'NORMAL');
+        if(key=='2')window.triggerAction(2,'SKILL');
+        if(key=='3')window.triggerAction(2,'ULT');
+        if(key=='4')window.triggerAction(2,'HEAL');
+        if(key=='6')window.openPrediction(2);
+        if(key=='7')window.openGeass(2);
+    }
+});
+</script>
+</body>
+  </html>
